@@ -1,0 +1,137 @@
+/* =========================================================
+   MashadArabic — tasarım değişkenleri (tokens.css)
+   style.css'ten ÖNCE yüklenir. Mevcut adlar korunmuştur; yeniler eklidir.
+   Kontrast oranları WCAG 2.1 hesabıyla ölçüldü (metin >=4.5:1, büyük metin
+   >=18.66px kalın / 24px >=3:1, bileşen kenarlığı >=3:1).
+   ========================================================= */
+
+/* ---------- Arapça yazı tipi (yerel; Noto Naskh Arabic, OFL lisanslı) ----------
+   Tek değişken yazı tipi dosyası hem 400 hem 700 ağırlığını karşılar. */
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  src: url("fonts/noto-naskh-arabic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+:root {
+  /* ---------- Renk: zemin ---------- */
+  --zemin: #111a2e;
+  --zemin-derin: #0b1222;
+  --kart: #1a2540;
+  --kart-hover: #233056;
+
+  /* ---------- Renk: çizgi ---------- */
+  --cizgi: #2c3a60;          /* yalnız süs ayracı (1.4:1; bilgi taşımaz) */
+  --cizgi-guclu: #6b7bac;    /* YENİ: girişler, düğme kenarı, odak dışı sınır. kart 3.66, zemin 4.17, hover 3.10 (>=3:1) */
+
+  /* ---------- Renk: yazı ---------- */
+  --yazi: #eef1f8;           /* zemin 15.34, kart 13.43, hover 11.40, derin 16.53 */
+  --soluk: #a9b3d1;          /* YENİ DEĞER (eskisi #98a3c3): zemin 8.2, kart 7.27, hover 6.17 */
+  --vurgu: #f4b740;          /* safran: zemin 9.66, kart 8.46, hover 7.18 */
+  --vurgu-yazi: #261b04;     /* safran düğme üstünde: 9.42 */
+  --vurgu-hover: #ffd27a;    /* YENİ: zemin 12.18 */
+  --turkuaz: #3cc2b4;        /* zemin 7.90, kart 6.92; üstüne --zemin-derin yazı: 8.51 */
+  --dogru: #2fbf71;          /* dolgu/simge: kart 6.37 */
+  --dogru-yazi: #7ee2a8;     /* YENİ: kart 9.64 */
+  --yanlis: #e5484d;         /* YALNIZ dolgu/simge. Metin için kullanma: kart 3.88, zemin 4.43 */
+  --yanlis-yazi: #ff8f93;    /* YENİ: yanlış/hata metni. kart 6.95, zemin 7.93 */
+  --bilgi-yazi: #9ad7ff;     /* YENİ: çevrimdışı şerit metni (zemin ~11:1) */
+
+  /* ---------- Durum zeminleri (düz, geçişsiz) ---------- */
+  --durum-dogru-zemin: rgba(47, 191, 113, .12);
+  --durum-yanlis-zemin: rgba(229, 72, 77, .14);
+  --durum-uyari-zemin: rgba(244, 183, 64, .12);
+
+  /* ---------- Yazı tipleri ---------- */
+  --yazi-tipi: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --arapca-tipi: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+
+  /* ---------- Yazı ölçeği (rem; kök 16px) ---------- */
+  --y-xs: .875rem;   /* 14px: en küçük izinli (rozet, yardımcı not). 12px altı YOK */
+  --y-sm: .9375rem;  /* 15px */
+  --y-govde: 1rem;   /* 16px: gövde alt sınırı */
+  --y-orta: 1.125rem;
+  --y-baslik-3: 1.25rem;
+  --y-baslik-2: 1.625rem;
+  --y-baslik-1: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
+  --lh-govde: 1.55;
+  --lh-baslik: 1.2;
+
+  /* Arapça: harekeli metin için satır aralığı >= 1.9 */
+  --ar-govde: 1.6rem;      /* telefonda alt sınır (25.6px) */
+  --ar-orta: 2rem;
+  --ar-buyuk: clamp(2.4rem, 1.8rem + 3vw, 3.5rem);   /* ders metni vurgusu, harf kartı */
+  --ar-lh: 1.95;
+  --ar-lh-buyuk: 2.1;
+
+  /* ---------- Boşluk (4'ün katları) ---------- */
+  --b-1: 4px;
+  --b-2: 8px;
+  --b-3: 12px;
+  --b-4: 16px;
+  --b-5: 20px;
+  --b-6: 24px;
+  --b-8: 32px;
+  --b-10: 40px;
+  --b-12: 48px;
+  --b-16: 64px;
+
+  /* ---------- Köşe ---------- */
+  --r-kucuk: 10px;
+  --r-orta: 16px;
+  --r-buyuk: 22px;
+  --r-tam: 999px;
+
+  /* ---------- Çizgi kalınlığı ---------- */
+  --c-ince: 1px;
+  --c-kalin: 2px;      /* odak halkası, seçili durum */
+
+  /* ---------- Gölge (az; yalnız yüzen katmanlarda) ---------- */
+  --golge-yuzen: 0 8px 24px rgba(5, 9, 20, .45);
+  --golge-yok: none;
+
+  /* ---------- Etkileşim ---------- */
+  --hedef: 44px;               /* dokunma hedefi alt sınırı (WCAG 2.5.5) */
+  --odak: 2px solid var(--vurgu);
+  --odak-bosluk: 2px;
+
+  /* ---------- Hareket ---------- */
+  --hareket-hizli: 120ms;
+  --hareket-orta: 200ms;
+  --hareket-yavas: 320ms;
+  --hareket-egri: cubic-bezier(.2, .7, .2, 1);
+
+  /* ---------- Yerleşim ---------- */
+  --genislik-okuma: 720px;     /* ders sayfası sütunu */
+  --genislik-sayfa: 1240px;
+  --video-oran: 16 / 9;
+
+  /* Sekiz köşeli yıldız (kapak/perde deseni) — style.css'teki ile aynı */
+  --desen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%233cc2b4' stroke-width='1.1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Telefon: Arapça okunaklı kalsın */
+@media (max-width: 560px) {
+  :root {
+    --y-baslik-2: 1.4375rem;
+    --ar-orta: 1.75rem;
+  }
+}
+
+/* Hareketi azalt: süreler 0 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hareket-hizli: 0ms;
+    --hareket-orta: 0ms;
+    --hareket-yavas: 0ms;
+  }
+}
+
+/* Harekeli Arapça için ortak kural (style.css bunu ezmediği sürece geçerli) */
+[lang="ar"] {
+  font-family: var(--arapca-tipi);
+  line-height: var(--ar-lh);
+}

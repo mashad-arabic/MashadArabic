@@ -1,33 +1,8 @@
 /* =========================================================
    MashadArabic — "gece sineması" teması
    Gece mavisi zemin, safran vurgu, İznik turkuazı ikinci renk.
-   Arapça yazılar Amiri (nesih), arayüz Rubik.
+   Arapça yazılar Noto Naskh Arabic (nesih), arayüz Rubik. Değişkenler tokens.css'te.
    ========================================================= */
-
-:root {
-  --zemin: #111a2e;
-  --zemin-derin: #0b1222;
-  --kart: #1a2540;
-  --kart-hover: #233056;
-  --cizgi: #2c3a60;
-  --yazi: #eef1f8;
-  --soluk: #98a3c3;
-  --vurgu: #f4b740;          /* safran */
-  --vurgu-yazi: #261b04;
-  --turkuaz: #3cc2b4;        /* İznik */
-  --dogru: #2fbf71;
-  --yanlis: #e5484d;
-
-  --yazi-tipi: "Rubik", "Segoe UI", system-ui, sans-serif;
-  --arapca-tipi: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
-
-  --r-kucuk: 10px;
-  --r-orta: 16px;
-  --r-buyuk: 22px;
-
-  /* Sekiz köşeli yıldız (iki kare üst üste): kapak ve perde deseni */
-  --desen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%233cc2b4' stroke-width='1.1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3C/g%3E%3C/svg%3E");
-}
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -116,7 +91,7 @@ kbd {
   font-weight: 700;
   line-height: 1;
   color: var(--vurgu);
-  padding-bottom: 6px; /* Amiri'nin alt çizgileri için */
+  padding-bottom: 6px; /* nesih yazının alt çizgileri için */
 }
 .logo-tr { font-size: 1.05rem; font-weight: 500; letter-spacing: .2px; color: var(--soluk); }
 .logo-tr b { color: var(--yazi); font-weight: 700; }
