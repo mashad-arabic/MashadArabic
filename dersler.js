@@ -259,10 +259,14 @@
         clearTimeout(zaman);
         durumYaz("Video açılmadı. Okul ağı YouTube'u engelliyor olabilir. Metinle devam edebilirsin.");
       }
-      kapak.addEventListener("load", () => clearTimeout(zaman));
+      const kapakYuklendi = () => clearTimeout(zaman);
+      kapak.addEventListener("load", kapakYuklendi);
       kapak.addEventListener("error", basarisiz);
       oynat.addEventListener("click", () => {
         clearTimeout(zaman);
+        // Oynatmaya geçildi: geç gelen kapak hatası iframe'in yerine mesaj koymasın
+        kapak.removeEventListener("load", kapakYuklendi);
+        kapak.removeEventListener("error", basarisiz);
         const adres = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.youtube)}`
           + `?start=${Math.floor(s.start)}&end=${Math.ceil(s.end)}&rel=0&playsinline=1&autoplay=1`;
         const cerceve = h("iframe", { src: adres, title: `Sahne ${i + 1}: ${d.no} ${d.ad}`,

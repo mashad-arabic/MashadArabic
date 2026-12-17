@@ -345,13 +345,19 @@ function onYouTubeIframeAPIReady() {
     events: {
       onReady: () => {
         oynaticiHazir = true;
-        if (ytAcilmadi && !oyunBasladi) { ytAcilmadi = false; el.hata.hidden = true; aktifKlipleriSec(); }
+        if (ytAcilmadi) {
+          ytAcilmadi = false;
+          el.hata.hidden = true;
+          // Tur sürüyorsa sıra bozulmasın: yalnız seviye sayıları tazelenir, YouTube sahneleri yeni turda gelir
+          if (klip) seviyeleriCiz(); else aktifKlipleriSec();
+        }
         hizUygula();
         baslaHazirla();
       },
       onStateChange: (e) => {
         if (kaynak !== "yt") return;
         if (e.data === YT.PlayerState.PLAYING) {
+          if (!klip) { player.pauseVideo(); return; } // seviye değişince yüklenmekte olan video sussun
           hizUygula(); // yeni video yüklenince YouTube hızı sıfırlayabilir
           bitisiIzle();
         }
@@ -373,10 +379,12 @@ let klipBasladi = false;  // video klibin aralığına gerçekten girdi mi
 
 function bitisiIzle() {
   clearInterval(izleyici);
+  if (!klip) return;
   izleyici = setInterval(() => {
     const t = oynatici.suAn();
     // seekTo hemen uygulanmayabilir; eski konumdaki (önceki klibin sonu) zamanı
     // "klip bitti" sanmamak için önce klibin aralığına girildiğini bekle.
+    if (!klip) return klibiDurdur();
     if (t >= klip.start - 0.5 && t < klip.end) {
       klipBasladi = true;
       perdeyiAc();
@@ -389,6 +397,7 @@ function bitisiIzle() {
 }
 
 function klibiOynat() {
+  if (!klip) return klibiDurdur(); // sahne yüklenirken seviye değiştiyse
   klipBasladi = false;
   // Tekrar dinlerken şıklar, oklar ve altyazı gizlenir; klip bitince geri gelir.
   seceneklerAcik = false;
@@ -428,9 +437,8 @@ el.basla.addEventListener("click", () => {
   el.gecis.hidden = false;
 
   // Yeni tur: karıştır, önceki turun son klibi ilk sırada gelmesin
-  const son = sira[sira.length - 1];
   sira = karistir([...aktifKlipler.keys()]);
-  if (sira[0] === son && sira.length > 1) sira.push(sira.shift());
+  if (aktifKlipler[sira[0]] === sonTurunSonKlibi && sira.length > 1) sira.push(sira.shift());
   konumlar = dengeliKonumlar(sira.length);
   cevaplananlar.clear();
   tur.dogru = tur.yanlis = tur.puan = 0;
@@ -438,7 +446,9 @@ el.basla.addEventListener("click", () => {
 });
 
 // Tur bitti: videonun üstüne özet perdesi ve "Yeni tur" düğmesi
+let sonTurunSonKlibi = null; // yeni turun ilk sahnesi bununla aynı olmasın
 function turuBitir() {
+  sonTurunSonKlibi = aktifKlipler[sira[sira.length - 1]] || null;
   klibiDurdur();
   klip = null;
   seceneklerAcik = false;

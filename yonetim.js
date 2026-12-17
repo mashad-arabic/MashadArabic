@@ -32,6 +32,17 @@ const BAGLANTI_IPUCU = ui.baglantiTur.textContent;
 let f = null;             // Firebase
 let klipler = [];
 let duzenlenen = null;    // düzenlenen klip (yeni klipte null)
+
+// Dinleme seviyeleri (sahneler.js ile aynı kimlikler); seviye alanı olmayan eski klipler Başlangıç sayılır
+const SEVIYE_ADLARI = { baslangic: "Başlangıç", orta: "Orta", yuksek: "Yüksek", usta: "Usta" };
+
+// Oyundaki (app.js seviyeBul) ile aynı yedek: alan yoksa data.js'teki aynı sahnenin seviyesi
+function klipSeviyesi(k) {
+  if (SEVIYE_ADLARI[k.seviye]) return k.seviye;
+  const ornek = KLIPLER.find((o) => o.youtube && o.youtube === k.youtube && Math.abs(o.start - k.start) <= 0.5);
+  return ornek && SEVIYE_ADLARI[ornek.seviye] ? ornek.seviye : "baslangic";
+}
+
 let kaynakModu = "baglanti"; // "baglanti" | "dosya"
 let seciliDosya = null;   // yüklenmek üzere seçilen dosya
 let dosyaAdresi = null;   // seçilen dosyanın önizleme adresi (blob:)
@@ -315,7 +326,7 @@ function klipleriCiz() {
       dugme("Düzenle", "baglanti", () => duzenle(k)),
       dugme("Sil", "baglanti tehlike", () => sil(k))
     );
-    tr.append(ar, hucre(k.dogru), hucre(SEVIYE_ADLARI[k.seviye] || "Başlangıç"), kaynakTd, hucre(`${sn(k.start)}–${sn(k.end)} sn`, "aralik-hucre"), islem);
+    tr.append(ar, hucre(k.dogru), hucre(SEVIYE_ADLARI[klipSeviyesi(k)]), kaynakTd, hucre(`${sn(k.start)}–${sn(k.end)} sn`, "aralik-hucre"), islem);
     return tr;
   }));
 }
@@ -386,7 +397,7 @@ function duzenle(k) {
   ui.arapca.value = k.arapca;
   ui.dogru.value = k.dogru;
   ui.yanlis.value = k.yanlis;
-  ui.seviye.value = SEVIYE_ADLARI[k.seviye] ? k.seviye : "baslangic"; // eski kayıtlarda alan yok
+  ui.seviye.value = klipSeviyesi(k); // eski kayıtlarda alan yok
   ui.formBaslik.textContent = "Klibi düzenle";
   ui.kaydet.textContent = "Değişiklikleri kaydet";
   ui.vazgec.hidden = false;
@@ -417,9 +428,6 @@ async function sil(k) {
 }
 
 ui.vazgec.addEventListener("click", formuTemizle);
-
-// Dinleme seviyeleri (sahneler.js ile aynı kimlikler); seviye alanı olmayan eski klipler Başlangıç sayılır
-const SEVIYE_ADLARI = { baslangic: "Başlangıç", orta: "Orta", yuksek: "Yüksek", usta: "Usta" };
 
 // Formun soru ve aralık kısmını oku; hata varsa mesaj gösterip null döner
 function soruyuOku() {

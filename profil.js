@@ -24,8 +24,8 @@ const Profil = (() => {
     eslestirmeEnIyi: 0,  // eşleştirme oyununda en kısa süre (sn, 0 = henüz yok)
     dersTamam: [],       // bitirilen derslerin kimlikleri (ör. "2-1")
     sonDers: null,       // en son açılan ders: { id, adim }
-    dinlemeSeviye: {},
-    isaretPuanlanan: [], // puanı bir kez verilmiş işaretler ("kelimeBilinen:k1"); aç-kapa ile puan çiftlenmesin   // seviye başına dinleme sonucu: { baslangic: { c: cevaplanan, d: doğru } }
+    dinlemeSeviye: {},   // seviye başına dinleme sonucu: { baslangic: { c: cevaplanan, d: doğru } }
+    isaretPuanlanan: [], // puanı bir kez verilmiş işaretler ("kelimeBilinen:k1"); aç-kapa ile puan çiftlenmesin
     sahip: null,  // bu verinin ait olduğu hesabın uid'si (misafirse null)
     zaman: 0      // son değişiklik zamanı (hesapla eşitlemede yenisi seçilir)
   });
@@ -41,7 +41,19 @@ const Profil = (() => {
       else v.enIyiSeri = Number(localStorage.getItem("voarabic-en-iyi-seri")) || 0; // eski kayıt
     } catch {}
     if (ESKI_EMOJI[v.avatar]) v.avatar = ESKI_EMOJI[v.avatar];
+    puanlananlariTamamla(v);
     return v;
+  }
+
+  // Eski kayıtlarda isaretPuanlanan yok: zaten işaretli olanların puanı alınmış sayılır
+  function puanlananlariTamamla(v) {
+    if (!Array.isArray(v.isaretPuanlanan)) v.isaretPuanlanan = [];
+    for (const liste of ["kelimeBilinen", "harfOgrenilen"]) {
+      for (const id of Array.isArray(v[liste]) ? v[liste] : []) {
+        const anahtar = `${liste}:${id}`;
+        if (!v.isaretPuanlanan.includes(anahtar)) v.isaretPuanlanan.push(anahtar);
+      }
+    }
   }
 
   function yerelKaydet() {
@@ -185,7 +197,10 @@ const Profil = (() => {
   function sonDersAyarla(id, adim) {
     if (p.sonDers && p.sonDers.id === id && p.sonDers.adim === adim) return;
     p.sonDers = { id, adim };
-    kaydet();
+    // Yalnız gezinmek "son değişiklik" sayılmasın (başka cihazdaki yeni ilerlemeyi ezmesin):
+    // yerelde saklanır, bir sonraki gerçek değişiklikle hesaba da yazılır.
+    yerelKaydet();
+    document.dispatchEvent(new Event("profil-degisti"));
   }
 
   function dersIlerleme() {
@@ -232,6 +247,7 @@ const Profil = (() => {
   function yerlestir(yeni) {
     p = Object.assign(varsayilan(), yeni || {});
     if (ESKI_EMOJI[p.avatar]) p.avatar = ESKI_EMOJI[p.avatar];
+    puanlananlariTamamla(p);
     yerelKaydet();
     cipGuncelle();
     document.dispatchEvent(new Event("profil-degisti"));
