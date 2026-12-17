@@ -22,6 +22,8 @@ const Profil = (() => {
     kelimeBilinen: [],   // "biliyorum" denen kelimelerin kimlikleri
     harfOgrenilen: [],   // "öğrendim" denen harflerin kimlikleri
     eslestirmeEnIyi: 0,  // eşleştirme oyununda en kısa süre (sn, 0 = henüz yok)
+    dersTamam: [],       // bitirilen derslerin kimlikleri (ör. "2-1")
+    sonDers: null,       // en son açılan ders: { id, adim }
     dinlemeSeviye: {},   // seviye başına dinleme sonucu: { baslangic: { c: cevaplanan, d: doğru } }
     sahip: null,  // bu verinin ait olduğu hesabın uid'si (misafirse null)
     zaman: 0      // son değişiklik zamanı (hesapla eşitlemede yenisi seçilir)
@@ -160,6 +162,29 @@ const Profil = (() => {
     return false;
   }
 
+  // Dersler: ilk kez bitirildiyse true döner
+  function dersTamamla(id) {
+    if (!Array.isArray(p.dersTamam)) p.dersTamam = [];
+    if (p.dersTamam.includes(id)) return false;
+    p.dersTamam.push(id);
+    kaydet();
+    return true;
+  }
+
+  // Son açılan dersi ve adımını hatırla (yalnız değiştiyse kaydeder)
+  function sonDersAyarla(id, adim) {
+    if (p.sonDers && p.sonDers.id === id && p.sonDers.adim === adim) return;
+    p.sonDers = { id, adim };
+    kaydet();
+  }
+
+  function dersIlerleme() {
+    const idler = new Set(typeof DersVeri !== "undefined" ? DersVeri.hepsi().map((d) => d.id) : []);
+    const tamam = (Array.isArray(p.dersTamam) ? p.dersTamam : []).filter((id) => idler.has(id)).length;
+    const toplam = idler.size;
+    return { tamam, toplam, oran: toplam ? tamam / toplam : 0 };
+  }
+
   // Seviye n için gereken toplam puan: 50·n·(n−1) → 1: 0, 2: 100, 3: 300, 4: 600 …
   const seviyeEsigi = (n) => 50 * n * (n - 1);
   function seviye() {
@@ -217,6 +242,7 @@ const Profil = (() => {
     puanEkle, seviye, son7Gun, eslestirmeBitti, fotoDosyadan,
     kelimeIsaretle: (id, biliyor) => isaretle("kelimeBilinen", id, biliyor),
     harfIsaretle: (id, ogrendi) => isaretle("harfOgrenilen", id, ogrendi),
+    dersTamamla, sonDersAyarla, dersIlerleme,
     cevapKaydet, adDegistir, avatarDegistir, fotoDegistir, adAyarla, sifirla, yerlestir, temizle, sahipAyarla,
     degisince: (f) => dinleyiciler.push(f)
   };

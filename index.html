@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="preload" href="fonts/noto-naskh-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css?v=1">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="uygulama" data-gorunum="ana">
   <!-- Üst şerit: logo ve profil menüsü -->
@@ -68,6 +68,12 @@
         </span>
         <span class="menu-yazi"><b>Bugün</b><small>Özet ve günün kelimesi</small></span>
       </a>
+      <a href="#dersler" class="menu-oge" data-gorunum="dersler">
+        <span class="menu-ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 5.5h16"/><path d="M4 12h16"/><path d="M4 18.5h10"/></svg>
+        </span>
+        <span class="menu-yazi"><b>Dersler</b><small>Adım adım program</small></span>
+      </a>
       <a href="#dinleme" class="menu-oge" data-gorunum="dinleme">
         <span class="menu-ikon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" class="dolu"/></svg>
@@ -107,8 +113,22 @@
     <main class="sahne">
 
       <!-- ================= BUGÜN (ANA SAYFA) ================= -->
-      <section class="gorunum" data-gorunum="ana" aria-labelledby="anaSelam">
-        <div class="karsi">
+      <section class="gorunum" data-gorunum="ana" aria-labelledby="anaBaslik">
+        <!-- Beş saniyede anlaşılan blok: ne bu, ne yapacağım -->
+        <div class="bugun">
+          <h1 id="anaBaslik">Arapçayı harflerden başlayarak öğren</h1>
+          <p class="bugun-vaat" id="anaVaat">Harfler, temel kelimeler ve kısa video sahneleriyle 11 kısa ders.</p>
+          <div class="devam-kart">
+            <a class="ok ana devam-dugme" id="anaDevam" href="#ders/1-1/metin">Derse başla</a>
+            <div class="genel-ilerleme">
+              <div class="ilerleme-ince" role="progressbar" aria-label="Genel ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="anaGenelCubuk"><i></i></div>
+              <span id="anaGenelYazi">%0 tamamlandı</span>
+            </div>
+            <a class="metin-baglanti" href="#dersler">Tüm dersler</a>
+          </div>
+        </div>
+
+        <div class="karsi sade">
           <div class="karsi-desen" aria-hidden="true"></div>
           <label class="karsi-foto" title="Fotoğrafını değiştir">
             <span class="karsi-avatar" id="anaAvatar"></span>
@@ -118,7 +138,7 @@
           </label>
           <div class="karsi-metin">
             <p class="karsi-ar" lang="ar" dir="rtl" id="anaSelamAr">مَرْحَبًا</p>
-            <h1 id="anaSelam">Merhaba</h1>
+            <p class="karsi-ad" id="anaSelam">Merhaba</p>
             <p class="karsi-alt" id="anaAlt"></p>
           </div>
           <button type="button" class="karsi-hedef" id="anaHedef" title="İlerlememi aç">
@@ -131,6 +151,7 @@
         </div>
 
         <h2 class="ara-baslik">Serbest çalışma</h2>
+        <p class="ara-aciklama">Derslerden bağımsız, istediğin bölümde çalış.</p>
         <div class="modul-izgara">
           <a href="#dinleme" class="modul-kart" data-renk="safran">
             <span class="modul-kart-ikon" aria-hidden="true">
@@ -175,6 +196,16 @@
           <p class="gk-ar" lang="ar" dir="rtl" id="gkAr"></p>
           <button type="button" class="ok yuvarlak" id="gkDinle" data-ses aria-label="Günün kelimesini dinle" hidden>🔊</button>
         </div>
+      </section>
+
+      <!-- ================= DERSLER ================= -->
+      <section class="gorunum" data-gorunum="dersler" aria-labelledby="bDersler" hidden>
+        <div id="dersListe"></div>
+      </section>
+
+      <!-- ================= DERS ================= -->
+      <section class="gorunum" data-gorunum="ders" aria-labelledby="dersBaslik" hidden>
+        <div id="dersIcerik"></div>
       </section>
 
       <!-- ================= DİNLEME ================= -->
@@ -258,6 +289,7 @@
           <div>
             <h1 id="bKelimeler">Kelimeler</h1>
             <p>Kartı çevir, anlamını gör. Bildiğin kelimeleri işaretle.</p>
+            <p><a class="metin-baglanti" href="#eslestirme">Eşleştirme oyunu</a></p>
           </div>
           <div class="bolum-sayi"><b id="kelBilinenSayi">0</b> / <span id="kelToplamSayi">0</span><small>kelime biliyorsun</small></div>
         </div>
@@ -439,6 +471,7 @@
 
   <script src="data.js"></script>
   <script src="sahneler.js"></script>
+  <script src="dersler-veri.js"></script>
   <script src="icerik.js"></script>
   <script src="video-kaynak.js"></script>
   <script src="secenek-konum.js"></script>
@@ -447,6 +480,7 @@
   <script src="menu.js"></script>
   <script src="app.js"></script>
   <script src="bolumler.js"></script>
+  <script src="dersler.js"></script>
   <script type="module" src="hesap.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
 </body>

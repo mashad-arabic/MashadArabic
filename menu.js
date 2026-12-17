@@ -1,34 +1,60 @@
-// Uygulama iskeleti: sol menüden bölüm seçimi (#dinleme, #kelimeler, #eslestirme, #harfler),
+// Uygulama iskeleti: sol menüden bölüm seçimi (#dersler, #ders/2-1/metin, #dinleme, #kelimeler, #eslestirme, #harfler),
 // sağ üstteki profil açılır menüsü, "İlerlemem" penceresi ve günlük hedef halkası.
 
 (() => {
   const $ = (id) => document.getElementById(id);
-  const GORUNUMLER = ["ana", "dinleme", "kelimeler", "eslestirme", "harfler"];
+  const GORUNUMLER = ["ana", "dersler", "ders", "dinleme", "kelimeler", "eslestirme", "harfler"];
   const HALKA_CEVRE = 2 * Math.PI * 18; // halka yarıçapı 18
+  const BASLIKLAR = { dersler: "Dersler", dinleme: "Dinleme", kelimeler: "Kelimeler", eslestirme: "Eşleştirme", harfler: "Harfler" };
+
+  // ---------- Yönlendirme ----------
+  // Adres "/" ile bölünür: #ders/2-1/metin → ["ders", "2-1", "metin"].
+  // Geçersiz ders #dersler'e, geçersiz adım dersin ilk adımına döner.
+  function rotaCoz(hash) {
+    const parca = hash.split("/");
+    if (!GORUNUMLER.includes(parca[0])) return null;
+    if (parca[0] !== "ders") return [parca[0]];
+    const ders = typeof DersVeri !== "undefined" ? DersVeri.bul(parca[1]) : null;
+    if (!ders) return ["dersler"];
+    const adimlar = DersVeri.adimlar(ders);
+    return ["ders", ders.id, adimlar.includes(parca[2]) ? parca[2] : adimlar[0]];
+  }
+
+  let rota = { ad: "ana", parca: ["ana"] };
+  window.Rota = { guncel: () => rota };
 
   // ---------- Bölüm seçimi ----------
-  function gorunumSec(ad) {
-    if (!GORUNUMLER.includes(ad)) ad = "ana";
+  function gorunumSec(hash) {
+    const parca = rotaCoz(hash) || ["ana"];
+    const ad = parca[0];
+    if (hash && parca.join("/") !== hash && GORUNUMLER.includes(hash.split("/")[0])) {
+      history.replaceState(null, "", "#" + parca.join("/")); // hashchange tetiklemez
+    }
     const onceki = document.body.dataset.gorunum;
+    rota = { ad, parca };
     document.body.dataset.gorunum = ad;
     document.querySelectorAll("section.gorunum").forEach((s) => { s.hidden = s.dataset.gorunum !== ad; });
+    const menuAd = ad === "ders" ? "dersler" : ad; // ders sayfasında menüde "Dersler" etkin
     document.querySelectorAll(".menu-oge").forEach((a) => {
-      const aktif = a.dataset.gorunum === ad;
+      const aktif = a.dataset.gorunum === menuAd;
       a.classList.toggle("aktif", aktif);
       if (aktif) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
-    try { localStorage.setItem("voarabic-gorunum", ad); } catch {}
+    if (ad !== "ders") document.title = BASLIKLAR[ad] ? `${BASLIKLAR[ad]} · Mashad Arabic` : ANA_BASLIK;
+    try { localStorage.setItem("voarabic-gorunum", menuAd); } catch {}
     if (onceki !== ad) {
       window.scrollTo(0, 0);
       document.dispatchEvent(new CustomEvent("gorunum-degisti", { detail: ad }));
     }
+    document.dispatchEvent(new CustomEvent("rota-degisti", { detail: { ad, parca } }));
   }
 
+  const ANA_BASLIK = document.title;
   window.addEventListener("hashchange", () => gorunumSec(location.hash.slice(1)));
 
   let ilk = location.hash.slice(1);
-  if (!GORUNUMLER.includes(ilk)) {
+  if (!rotaCoz(ilk)) {
     try { ilk = localStorage.getItem("voarabic-gorunum") || "ana"; } catch { ilk = "ana"; }
   }
   document.body.dataset.gorunum = ""; // ilk seçimde olay gitsin
@@ -201,7 +227,41 @@
     return KELIMELER[gun % KELIMELER.length];
   }
 
+  // Bugün'ün üst bloğu: genel ilerleme ve "derse başla / kaldığın yerden devam"
+  function devamCiz() {
+    const dugme = $("anaDevam");
+    const cubuk = $("anaGenelCubuk");
+    const yazi = $("anaGenelYazi");
+    if (typeof DersVeri === "undefined") { dugme.hidden = true; return; }
+    const p = Profil.veri();
+    const tamam = new Set(p.dersTamam || []);
+    const sirali = DersVeri.hepsi();
+    const adimHref = (d, adim) => `#ders/${d.id}/${DersVeri.adimlar(d).includes(adim) ? adim : DersVeri.adimlar(d)[0]}`;
+    const son = p.sonDers && DersVeri.bul(p.sonDers.id);
+    const siradaki = sirali.find((d) => !tamam.has(d.id));
+    if (son && !tamam.has(son.id)) {
+      dugme.textContent = `Kaldığın yerden devam: ${son.no} ${son.ad}`;
+      dugme.href = adimHref(son, p.sonDers.adim);
+    } else if (siradaki && tamam.size) {
+      dugme.textContent = `Sıradaki ders: ${siradaki.no} ${siradaki.ad}`;
+      dugme.href = adimHref(siradaki, "");
+    } else if (siradaki) {
+      dugme.textContent = "Derse başla";
+      dugme.href = adimHref(siradaki, "");
+    } else {
+      dugme.textContent = "Dersleri yeniden gözden geçir";
+      dugme.href = "#dersler";
+    }
+    const ilerleme = Profil.dersIlerleme();
+    const yuzde = Math.round(ilerleme.oran * 100);
+    cubuk.setAttribute("aria-valuenow", String(yuzde));
+    cubuk.firstElementChild.style.width = `${yuzde}%`;
+    yazi.textContent = `%${yuzde} tamamlandı · ${ilerleme.toplam} dersin ${ilerleme.tamam}'i`;
+    $("anaVaat").textContent = `Harfler, temel kelimeler ve kısa video sahneleriyle ${ilerleme.toplam} kısa ders.`;
+  }
+
   function anaCiz() {
+    devamCiz();
     const p = Profil.veri();
     const sv = Profil.seviye();
     const [ar, tr] = selam();
