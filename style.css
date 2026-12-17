@@ -1635,3 +1635,18 @@ section[data-gorunum="dinleme"] .oyun-cubugu {
 @media (prefers-reduced-motion: reduce) {
   .gorunum:not([hidden]) { animation: none; }
 }
+
+/* ---------- Dinleme: seviye seçimi ve okuma sahnesi rozeti ---------- */
+.seviyeler { margin-bottom: 16px; }
+.seviye-cip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.seviye-cip b { font-weight: 600; }
+.okuma-rozet {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px;
+  border: 1px solid var(--turkuaz); border-radius: 999px;
+  color: var(--turkuaz); font-size: .875rem; font-weight: 500;
+}
+@media (max-width: 560px) {
+  /* Telefonda dört seviye 2×2 ızgara: kaydırma gerekmez, hepsi görünür */
+  .seviyeler { display: grid; grid-template-columns: 1fr 1fr; }
+  .seviyeler .cip { justify-content: space-between; }
+}

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Sahne üretici (geliştirici aracı)</title>
+<!-- Dinleme sahnelerini sahneler.js'ten üretir: canvas çizimi + MediaRecorder → webm.
+     Elle: bu sayfayı yerel sunucuda aç, düğmeye bas, dosyaları indir.
+     Otomatik: node araclar/sahne-uret.mjs (headless Chrome ile hepsini medya/sahneler/ altına yazar). -->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  body { background: #0b1222; color: #eef1f8; font-family: system-ui, sans-serif; padding: 16px; }
+  canvas { display: block; max-width: 100%; border: 1px solid #2c3a60; }
+  #durum { margin-top: 8px; }
+</style>
+</head>
+<body>
+<canvas id="tuval" width="640" height="360"></canvas>
+<p id="durum">Hazır.</p>
+<button id="hepsi" type="button">Hepsini üret ve indir</button>
+<script src="../sahneler.js"></script>
+<script>
+const G = 640, Y = 360, FPS = 30;
+const tuval = document.getElementById("tuval");
+const c = tuval.getContext("2d");
+const AR = '"Noto Naskh Arabic", "Amiri", serif';
+const RENK = { zemin: "#111a2e", derin: "#0b1222", kart: "#1a2540", cizgi: "#2c3a60", yazi: "#eef1f8", soluk: "#a9b3d1", turkuaz: "#3cc2b4", vurgu: "#f4b740" };
+const SEVIYE_AD = Object.fromEntries(SEVIYELER_DINLEME.map((s) => [s.id, s.ad]));
+
+// Sekiz köşeli yıldız deseni (sitenin perde deseni) — bir kez çizilip önbelleğe alınır
+const desen = (() => {
+  const d = document.createElement("canvas"); d.width = G; d.height = Y;
+  const x = d.getContext("2d");
+  x.strokeStyle = "rgba(60,194,180,.07)"; x.lineWidth = 1.1;
+  for (let i = 0; i < G; i += 44) for (let j = 0; j < Y; j += 44) {
+    x.save(); x.translate(i + 22, j + 22);
+    x.strokeRect(-10, -10, 20, 20); x.rotate(Math.PI / 4); x.strokeRect(-10, -10, 20, 20);
+    x.restore();
+  }
+  return d;
+})();
+
+// Basit çizilmiş karakter: yuvarlak baş + omuz; konuşurken hafif parlar
+function karakter(x, yy, renk, konusuyor, ad) {
+  c.save();
+  c.globalAlpha = konusuyor ? 1 : 0.55;
+  c.fillStyle = renk;
+  c.beginPath(); c.arc(x, yy, 26, 0, Math.PI * 2); c.fill();                 // baş
+  c.beginPath(); c.ellipse(x, yy + 58, 40, 26, 0, Math.PI, 0); c.fill();      // omuz
+  c.fillStyle = RENK.derin;                                                   // gözler
+  c.beginPath(); c.arc(x - 8, yy - 3, 3, 0, Math.PI * 2); c.arc(x + 8, yy - 3, 3, 0, Math.PI * 2); c.fill();
+  if (ad) {
+    c.fillStyle = RENK.yazi; c.font = `600 20px ${AR}`; c.textAlign = "center"; c.direction = "rtl";
+    c.fillText(ad, x, yy + 92);
+  }
+  c.restore();
+}
+
+// Kelimeleri genişliğe göre satırlara böl (sağdan sola); düzen sabit, gösterim kelime kelime
+function satirla(kelimeler, genislik, font) {
+  c.font = font;
+  const satirlar = [[]];
+  for (const k of kelimeler) {
+    const deneme = [...satirlar[satirlar.length - 1], k].join(" ");
+    if (c.measureText(deneme).width > genislik && satirlar[satirlar.length - 1].length) satirlar.push([k]);
+    else satirlar[satirlar.length - 1].push(k);
+  }
+  return satirlar;
+}
+
+function yuvarlakKutu(x, yy, w, h, r) {
+  c.beginPath(); c.roundRect(x, yy, w, h, r);
+}
+
+// t saniyesindeki kareyi çiz
+function kare(s, t, plan) {
+  c.fillStyle = RENK.zemin; c.fillRect(0, 0, G, Y);
+  c.drawImage(desen, 0, 0);
+  // seviye rozeti (sol üst, Türkçe; videonun altı oyunda şıklarla örtülür, üst boş kalır)
+  c.font = "600 13px system-ui, sans-serif"; c.textAlign = "left"; c.direction = "ltr";
+  const rozet = SEVIYE_AD[s.seviye];
+  const rw = c.measureText(rozet).width + 20;
+  c.fillStyle = "rgba(244,183,64,.16)"; yuvarlakKutu(14, 12, rw, 24, 12); c.fill();
+  c.fillStyle = RENK.vurgu; c.fillText(rozet, 24, 29);
+
+  const anlatimli = s.satirlar.length === 1 && s.satirlar[0][0] === "anlatici";
+  // karakterler: ilk konuşan sağda (Arapça sağdan başlar)
+  const kisiler = [...new Set(s.satirlar.map(([k]) => k))].filter((k) => k !== "anlatici");
+  const konum = {};
+  kisiler.forEach((k, i) => { konum[k] = i === 0 ? G - 70 : 70; });
+  const aktif = plan.find((p) => t >= p.bas && t < p.bit + 0.3)?.kim;
+  kisiler.forEach((k) => karakter(konum[k], 120, KONUSANLAR[k].renk, aktif === k, KONUSANLAR[k].ad));
+
+  // satır balonları
+  for (const p of plan) {
+    const gorunen = t < p.bas ? 0 : Math.min(p.kelimeler.length, Math.floor((t - p.bas) / s.hiz) + 1);
+    if (!gorunen) continue;
+    const x = anlatimli ? 30 : 140, w = anlatimli ? G - 60 : G - 280;
+    c.fillStyle = "rgba(26,37,64,.94)"; c.strokeStyle = p.kim === aktif ? (KONUSANLAR[p.kim]?.renk || RENK.soluk) : RENK.cizgi;
+    c.lineWidth = 2; yuvarlakKutu(x, p.y, w, p.h, 16); c.fill(); c.stroke();
+    if (!anlatimli && konum[p.kim] !== undefined) {           // konuşana doğru kuyruk
+      const sag = konum[p.kim] > G / 2, kx = sag ? x + w : x, yon = sag ? 1 : -1, ky = p.y + p.h / 2;
+      c.beginPath(); c.moveTo(kx - yon, ky - 9); c.lineTo(kx + yon * 14, ky); c.lineTo(kx - yon, ky + 9); c.closePath();
+      c.fill(); c.stroke();
+      c.fillRect(kx - yon * 3 - 1.5, ky - 8, 3, 16);            // kuyruk ile kutu arasındaki çizgiyi ört
+    }
+    c.fillStyle = RENK.yazi; c.font = p.font; c.direction = "rtl"; c.textAlign = "right";
+    let sayac = 0;
+    p.duzen.forEach((satir, i) => {
+      const parca = satir.slice(0, Math.max(0, gorunen - sayac));
+      sayac += satir.length;
+      if (parca.length) c.fillText(parca.join(" "), x + w - 18, p.y + 7 + p.satirYuk * (i + 0.7));
+    });
+  }
+}
+
+// Satırların zaman ve yer planı
+function planla(s) {
+  const anlatimli = s.satirlar.length === 1 && s.satirlar[0][0] === "anlatici";
+  const boy = s.seviye === "usta" ? 25 : s.seviye === "yuksek" ? 26 : 32;
+  const font = `500 ${boy}px ${AR}`;
+  const satirYuk = Math.round(boy * 1.95);   // harekeler için geniş satır aralığı
+  const genislik = (anlatimli ? G - 60 : G - 280) - 36;
+  let t = 0.8, yy = anlatimli ? 50 : 46;
+  return s.satirlar.map(([kim, ar]) => {
+    const kelimeler = ar.split(/\s+/);
+    const duzen = satirla(kelimeler, genislik, font);
+    const h = duzen.length * satirYuk + 14;
+    const p = { kim, kelimeler, duzen, font, satirYuk, y: yy, h, bas: t, bit: t + kelimeler.length * s.hiz };
+    t = p.bit + 0.6; yy += h + 12;
+    return p;
+  });
+}
+
+async function uret(id) {
+  const s = KENDI_SAHNELER.find((x) => x.id === id);
+  await document.fonts.load(`500 32px "Noto Naskh Arabic"`, "مرحبا");
+  const sure = sahneSuresi(s);
+  const plan = planla(s);
+  kare(s, 0, plan);
+  const akis = tuval.captureStream(FPS);
+  const tur = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+  const kayit = new MediaRecorder(akis, { mimeType: tur, videoBitsPerSecond: 450000 });
+  const parcalar = [];
+  kayit.ondataavailable = (e) => e.data.size && parcalar.push(e.data);
+  const bitti = new Promise((r) => (kayit.onstop = r));
+  kayit.start(250);
+  const t0 = performance.now();
+  await new Promise((r) => {
+    const z = setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      kare(s, Math.min(t, sure), plan);
+      if (t >= sure) { clearInterval(z); r(); }
+    }, 1000 / FPS);
+  });
+  kayit.stop();
+  await bitti;
+  const blob = new Blob(parcalar, { type: "video/webm" });
+  return { blob, sure };
+}
+
+// Node betiği için: base64 döndürür
+window.uretBase64 = async (id) => {
+  const { blob, sure } = await uret(id);
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let ikili = "";
+  for (let i = 0; i < buf.length; i += 0x8000) ikili += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return { b64: btoa(ikili), sure, boyut: buf.length };
+};
+
+document.getElementById("hepsi").addEventListener("click", async () => {
+  for (const s of KENDI_SAHNELER) {
+    document.getElementById("durum").textContent = `${s.id} üretiliyor…`;
+    const { blob } = await uret(s.id);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `${s.id}.webm`; a.click();
+  }
+  document.getElementById("durum").textContent = "Bitti.";
+});
+</script>
+</body>
+</html>

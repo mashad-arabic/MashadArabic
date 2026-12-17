@@ -181,9 +181,11 @@
         <div class="bolum-bas">
           <div>
             <h1 id="bDinleme">Dinleme</h1>
-            <p>Kısa bir sahne izle, ne dendiğini seç.</p>
+            <p>Kısa bir sahne izle, ne dendiğini seç. Önce seviyeni seç.</p>
           </div>
         </div>
+
+        <div class="cipler seviyeler" id="dinSeviyeler" role="group" aria-label="Seviye"></div>
 
         <div class="video-alan">
           <div class="oynatici-kutu">
@@ -202,7 +204,7 @@
                 <h2>Tur bitti</h2>
                 <p id="turOzetMetin"></p>
               </div>
-              <button id="basla" class="basla" disabled>Yükleniyor…</button>
+              <button id="basla" class="basla" disabled>Video hazırlanıyor…</button>
             </div>
           </div>
 
@@ -216,8 +218,8 @@
             </div>
 
             <nav class="gecis bekliyor" id="gecis" hidden>
-              <button id="onceki" class="ok" title="Önceki klip (←)">Önceki</button>
-              <button id="sonraki" class="ok ana" title="Sonraki klip (→)">Sonraki</button>
+              <button id="onceki" class="ok" title="Önceki sahne (←)">Önceki</button>
+              <button id="sonraki" class="ok ana" title="Sonraki sahne (→)">Sonraki</button>
             </nav>
           </div>
         </div>
@@ -238,12 +240,13 @@
           <div class="cubuk-sag">
             <!-- Tekrar dinle: videonun üstünü kapatmasın diye çubukta durur -->
             <button id="tekrar" class="ok kucuk tekrar-dugme" title="Tekrar dinle (R)" hidden>↻ Tekrar dinle</button>
+            <span class="okuma-rozet" id="sessizNot" title="Bu sahnede ses yok; Arapça cümle videoda yazılı" hidden>Okuma sahnesi</span>
             <span class="sayac" id="sayac"></span>
             <span class="rozet" id="seriRozet" title="Üst üste doğru cevap"><span data-ikon="alev"></span> <b id="seri">0</b> <small id="enIyi"></small></span>
           </div>
         </div>
 
-        <p class="kisayollar"><kbd>1</kbd> <kbd>2</kbd> seç · <kbd>R</kbd> tekrar dinle · <kbd>S</kbd> hız · <kbd>←</kbd> <kbd>→</kbd> klipler arası geçiş</p>
+        <p class="kisayollar"><kbd>1</kbd> <kbd>2</kbd> seç · <kbd>R</kbd> tekrar dinle · <kbd>S</kbd> hız · <kbd>←</kbd> <kbd>→</kbd> sahneler arası geçiş</p>
 
         <p class="hata" id="hata" hidden></p>
       </section>
@@ -434,6 +437,7 @@
   </dialog>
 
   <script src="data.js"></script>
+  <script src="sahneler.js"></script>
   <script src="icerik.js"></script>
   <script src="video-kaynak.js"></script>
   <script src="secenek-konum.js"></script>

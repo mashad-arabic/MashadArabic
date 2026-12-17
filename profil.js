@@ -22,6 +22,7 @@ const Profil = (() => {
     kelimeBilinen: [],   // "biliyorum" denen kelimelerin kimlikleri
     harfOgrenilen: [],   // "öğrendim" denen harflerin kimlikleri
     eslestirmeEnIyi: 0,  // eşleştirme oyununda en kısa süre (sn, 0 = henüz yok)
+    dinlemeSeviye: {},   // seviye başına dinleme sonucu: { baslangic: { c: cevaplanan, d: doğru } }
     sahip: null,  // bu verinin ait olduğu hesabın uid'si (misafirse null)
     zaman: 0      // son değişiklik zamanı (hesapla eşitlemede yenisi seçilir)
   });
@@ -85,6 +86,11 @@ const Profil = (() => {
     const bugun = gunAnahtari(new Date());
     p.cevaplanan++;
     if (dogruMu) p.dogru++;
+    const sv = klip.seviye || "baslangic";
+    if (!p.dinlemeSeviye || typeof p.dinlemeSeviye !== "object") p.dinlemeSeviye = {};
+    const kayit = p.dinlemeSeviye[sv] || (p.dinlemeSeviye[sv] = { c: 0, d: 0 });
+    kayit.c++;
+    if (dogruMu) kayit.d++;
     p.toplamPuan += kazanc;
     p.gunluk[bugun] = (p.gunluk[bugun] || 0) + kazanc;
     if (seri > p.enIyiSeri) p.enIyiSeri = seri;
