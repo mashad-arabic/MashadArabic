@@ -1,4 +1,6 @@
 rules_version = '2';
+// Firestore kuralları. Yayınlamak için: Firebase konsolu → Firestore Database → Rules
+// sekmesine bu dosyanın tamamını yapıştırıp "Yayınla"ya basın.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -12,12 +14,90 @@ service cloud.firestore {
       return girisli() && exists(/databases/$(database)/documents/yoneticiler/$(request.auth.uid));
     }
 
-    // Kullanıcı profilleri: herkes kendi profilini okur/yazar, yönetici hepsini okur
+    // ---------- Profil doğrulama yardımcıları ----------
+    // Alan yoksa geçer; varsa negatif olmayan, makul büyüklükte bir sayı olmalı
+    function sayiAlani(p, ad, enFazla) {
+      return !(ad in p) || (p[ad] is number && p[ad] >= 0 && p[ad] <= enFazla);
+    }
+    // Alan yoksa geçer; varsa en fazla `enFazla` öğeli liste olmalı
+    function listeAlani(p, ad, enFazla) {
+      return !(ad in p) || (p[ad] is list && p[ad].size() <= enFazla);
+    }
+    // Alan yoksa geçer; varsa en fazla `enFazla` anahtarlı harita olmalı
+    function haritaAlani(p, ad, enFazla) {
+      return !(ad in p) || (p[ad] is map && p[ad].size() <= enFazla);
+    }
+    function metinAlani(p, ad, enFazla) {
+      return !(ad in p) || p[ad] == null || (p[ad] is string && p[ad].size() <= enFazla);
+    }
+
+    // Profil (profil.js'teki Profil.veri()). Bilinmeyen yeni alanlar engellenmez,
+    // ama puan ve istatistik alanlarının türü ve sınırı denetlenir.
+    function profilGecerli(p) {
+      return p is map
+        && sayiAlani(p, 'toplamPuan', 10000000)
+        && sayiAlani(p, 'cevaplanan', 1000000)
+        && sayiAlani(p, 'dogru', 1000000)
+        && (!('dogru' in p) || !('cevaplanan' in p) || p.dogru <= p.cevaplanan)
+        && sayiAlani(p, 'enIyiSeri', 100000)
+        && sayiAlani(p, 'eslestirmeEnIyi', 100000)
+        && sayiAlani(p, 'zaman', 10000000000000)
+        && metinAlani(p, 'ad', 24)
+        && metinAlani(p, 'avatar', 40)
+        && metinAlani(p, 'sahip', 128)
+        // Profil fotoğrafı küçültülmüş olarak belgede durur; çok büyük yazılmasın
+        && metinAlani(p, 'foto', 200000)
+        && haritaAlani(p, 'gunluk', 5000)   // gün başına bir anahtar; budanmıyor
+        && haritaAlani(p, 'dinlemeSeviye', 10)
+        && listeAlani(p, 'son', 20)
+        && listeAlani(p, 'kelimeBilinen', 2000)
+        && listeAlani(p, 'harfOgrenilen', 100)
+        && listeAlani(p, 'dersTamam', 500)
+        && listeAlani(p, 'isaretPuanlanan', 3000);
+    }
+
+    // Puan artış hızı sınırı: bir yazmada en fazla 1000 + son kayıttan bu yana geçen her saniye
+    // için 10 puan. Gerçek oyunda bir doğru cevap en çok 30 puan ve birkaç saniye sürer;
+    // çevrimdışı oynanıp sonra eşitlenen ilerleme, geçen süre uzun olduğu için takılmaz.
+    // Sabit bir sınır, çevrimdışı çok oynayan öğrencinin kaydını kalıcı olarak kilitlerdi.
+    // Bu sınır sahteciliği yalnızca zorlaştırır; kesin çözüm puanın sunucuda hesaplanmasıdır.
+    function puanArtisiMakul(yeni, eskiBelge) {
+      return !('toplamPuan' in yeni)
+        || !('toplamPuan' in eskiBelge.profil)
+        || !(eskiBelge.profil.toplamPuan is number)
+        || !('guncellendi' in eskiBelge)
+        || !(eskiBelge.guncellendi is timestamp)
+        || yeni.toplamPuan - eskiBelge.profil.toplamPuan
+             <= 1000 + (request.time.toMillis() - eskiBelge.guncellendi.toMillis()) / 100;
+    }
+
+    // Belgenin üst düzeyi: yalnız bu üç alan. E-posta, oturumdaki gerçek e-posta olmalı
+    // (başkasının adresi yazılıp yönetim listesinde başkası gibi görünülmesin).
+    function kullaniciBelgesiGecerli(d) {
+      return d.keys().hasOnly(['profil', 'eposta', 'guncellendi'])
+        && d.profil is map
+        && profilGecerli(d.profil)
+        && (!('eposta' in d) || d.eposta == request.auth.token.email)
+        && (!('guncellendi' in d) || d.guncellendi == request.time);
+    }
+
+    // Kullanıcı profilleri: herkes kendi profilini okur/yazar/siler, yönetici hepsini okur
     match /kullanicilar/{uid} {
       allow read: if girisli() && (request.auth.uid == uid || yonetici());
-      // Profil fotoğrafı küçültülmüş olarak belgede durur; çok büyük yazılmasın
-      allow write: if girisli() && request.auth.uid == uid
-        && (!('foto' in request.resource.data.profil) || request.resource.data.profil.foto.size() < 200000);
+
+      // İlk kayıt: misafirken toplanan puan hesaba aktarılır; makul bir üst sınır var
+      allow create: if girisli() && request.auth.uid == uid
+        && kullaniciBelgesiGecerli(request.resource.data)
+        && (!('toplamPuan' in request.resource.data.profil)
+            || request.resource.data.profil.toplamPuan <= 50000);
+
+      allow update: if girisli() && request.auth.uid == uid
+        && kullaniciBelgesiGecerli(request.resource.data)
+        && (!('profil' in resource.data) || !(resource.data.profil is map)
+            || puanArtisiMakul(request.resource.data.profil, resource.data));
+
+      // Öğrenci kendi verisini silebilir (KVKK: silme hakkı)
+      allow delete: if girisli() && request.auth.uid == uid;
     }
 
     // Yönetici listesi: kişi yalnızca kendisinin yönetici olup olmadığını görebilir
@@ -28,10 +108,14 @@ service cloud.firestore {
 
     // Klip geçerli mi? Kaynak ya YouTube (youtube: 11 karakterlik kimlik)
     // ya da kendi videomuz (video: https adresi — yüklenen dosya, Google Drive, Dropbox…)
+    // seviye: Dinleme seviyesi (yoksa oyun Başlangıç sayar)
     function klipGecerli(d) {
-      return d.start is number && d.end is number && d.end > d.start
-        && d.arapca is string && d.dogru is string && d.yanlis is string
-        && (('youtube' in d && d.youtube is string)
+      return d.start is number && d.end is number && d.start >= 0 && d.end > d.start
+        && d.arapca is string && d.arapca.size() <= 2000
+        && d.dogru is string && d.dogru.size() <= 500
+        && d.yanlis is string && d.yanlis.size() <= 500
+        && (!('seviye' in d) || d.seviye in ['baslangic', 'orta', 'yuksek', 'usta'])
+        && (('youtube' in d && d.youtube is string && d.youtube.matches('^[A-Za-z0-9_-]{11}$'))
             || ('video' in d && d.video is string && d.video.matches('https://.+')));
     }
 
