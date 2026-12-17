@@ -115,6 +115,15 @@
                 <span>Yanlış çeviri (çeldirici)</span>
                 <input id="fYanlis" type="text">
               </label>
+              <label class="alan">
+                <span>Seviye</span>
+                <select id="fSeviye">
+                  <option value="baslangic">Başlangıç</option>
+                  <option value="orta">Orta</option>
+                  <option value="yuksek">Yüksek</option>
+                  <option value="usta">Usta</option>
+                </select>
+              </label>
             </fieldset>
 
             <p id="formMesaj" class="mesaj" hidden></p>
@@ -136,7 +145,7 @@
             <div class="tablo-kap">
               <table class="tablo">
                 <thead>
-                  <tr><th>Arapça</th><th>Doğru çeviri</th><th>Kaynak</th><th>Aralık</th><th></th></tr>
+                  <tr><th>Arapça</th><th>Doğru çeviri</th><th>Seviye</th><th>Kaynak</th><th>Aralık</th><th></th></tr>
                 </thead>
                 <tbody id="klipTablo"></tbody>
               </table>

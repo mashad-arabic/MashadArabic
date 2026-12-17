@@ -19,7 +19,7 @@ const ui = {
   ilerleme: $("ilerleme"), ilerlemeCubuk: $("ilerlemeCubuk"), ilerlemeYazi: $("ilerlemeYazi"),
   onizlemeVideo: $("onizlemeVideo"), onizlemeBos: $("onizlemeBos"),
   start: $("fStart"), end: $("fEnd"),
-  arapca: $("fArapca"), dogru: $("fDogru"), yanlis: $("fYanlis"),
+  arapca: $("fArapca"), dogru: $("fDogru"), yanlis: $("fYanlis"), seviye: $("fSeviye"),
   formMesaj: $("formMesaj"), kaydet: $("kaydetBtn"), vazgec: $("vazgecBtn"),
   onizle: $("onizleBtn"), baslangicYap: $("baslangicYap"), bitisYap: $("bitisYap"),
   klipTablo: $("klipTablo"), klipSayisi: $("klipSayisi"), klipAra: $("klipAra"), iceAktar: $("iceAktarBtn"),
@@ -276,11 +276,11 @@ function ozetGuncelle() {
 }
 
 async function klipleriYukle() {
-  bosSatir(ui.klipTablo, 5, "Yükleniyor…");
+  bosSatir(ui.klipTablo, 6, "Yükleniyor…");
   try {
     klipler = await klipleriGetir(f);
   } catch (h) {
-    return bosSatir(ui.klipTablo, 5, "Klipler okunamadı: " + h.message);
+    return bosSatir(ui.klipTablo, 6, "Klipler okunamadı: " + h.message);
   }
   ui.klipSayisi.textContent = `(${klipler.length})`;
   ui.iceAktar.hidden = klipler.length > 0;
@@ -290,13 +290,13 @@ async function klipleriYukle() {
 
 function klipleriCiz() {
   if (!klipler.length) {
-    return bosSatir(ui.klipTablo, 5, "Henüz klip yok. Soldaki formla ilk klibi ekle; o zamana kadar oyun data.js'deki örnek klipleri kullanır.");
+    return bosSatir(ui.klipTablo, 6, "Henüz klip yok. Soldaki formla ilk klibi ekle; o zamana kadar oyun data.js'deki örnek klipleri kullanır.");
   }
   const ara = ui.klipAra.value.trim().toLocaleLowerCase("tr");
   const gorunen = ara
     ? klipler.filter((k) => `${k.arapca} ${k.dogru} ${k.yanlis}`.toLocaleLowerCase("tr").includes(ara))
     : klipler;
-  if (!gorunen.length) return bosSatir(ui.klipTablo, 5, `"${ui.klipAra.value}" ile eşleşen klip yok.`);
+  if (!gorunen.length) return bosSatir(ui.klipTablo, 6, `"${ui.klipAra.value}" ile eşleşen klip yok.`);
 
   ui.klipTablo.replaceChildren(...gorunen.map((k) => {
     const tr = document.createElement("tr");
@@ -315,7 +315,7 @@ function klipleriCiz() {
       dugme("Düzenle", "baglanti", () => duzenle(k)),
       dugme("Sil", "baglanti tehlike", () => sil(k))
     );
-    tr.append(ar, hucre(k.dogru), kaynakTd, hucre(`${sn(k.start)}–${sn(k.end)} sn`, "aralik-hucre"), islem);
+    tr.append(ar, hucre(k.dogru), hucre(SEVIYE_ADLARI[k.seviye] || "Başlangıç"), kaynakTd, hucre(`${sn(k.start)}–${sn(k.end)} sn`, "aralik-hucre"), islem);
     return tr;
   }));
 }
@@ -331,7 +331,7 @@ ui.iceAktar.addEventListener("click", async () => {
       const ref = f.fs.doc(f.fs.collection(f.db, "klipler"));
       toplu.set(ref, {
         youtube: k.youtube, start: k.start, end: k.end,
-        arapca: k.arapca, dogru: k.dogru, yanlis: k.yanlis,
+        arapca: k.arapca, dogru: k.dogru, yanlis: k.yanlis, seviye: k.seviye || "baslangic",
         // Sıra korunsun diye her birine biraz farklı zaman ver
         olusturuldu: f.fs.Timestamp.fromMillis(Date.now() + i)
       });
@@ -386,6 +386,7 @@ function duzenle(k) {
   ui.arapca.value = k.arapca;
   ui.dogru.value = k.dogru;
   ui.yanlis.value = k.yanlis;
+  ui.seviye.value = SEVIYE_ADLARI[k.seviye] ? k.seviye : "baslangic"; // eski kayıtlarda alan yok
   ui.formBaslik.textContent = "Klibi düzenle";
   ui.kaydet.textContent = "Değişiklikleri kaydet";
   ui.vazgec.hidden = false;
@@ -417,6 +418,9 @@ async function sil(k) {
 
 ui.vazgec.addEventListener("click", formuTemizle);
 
+// Dinleme seviyeleri (sahneler.js ile aynı kimlikler); seviye alanı olmayan eski klipler Başlangıç sayılır
+const SEVIYE_ADLARI = { baslangic: "Başlangıç", orta: "Orta", yuksek: "Yüksek", usta: "Usta" };
+
 // Formun soru ve aralık kısmını oku; hata varsa mesaj gösterip null döner
 function soruyuOku() {
   const start = parseFloat(ui.start.value);
@@ -430,7 +434,8 @@ function soruyuOku() {
   if (end - start > 30) return formMesaj("Klip en fazla 30 saniye olabilir."), null;
   if (!arapca || !dogru || !yanlis) return formMesaj("Arapça cümleyi ve iki çeviriyi de yaz."), null;
   if (dogru === yanlis) return formMesaj("Doğru ve yanlış çeviri aynı olamaz."), null;
-  return { start, end, arapca, dogru, yanlis };
+  const seviye = SEVIYE_ADLARI[ui.seviye.value] ? ui.seviye.value : "baslangic";
+  return { start, end, arapca, dogru, yanlis, seviye };
 }
 
 // Storage hatalarını anlaşılır mesaja çevir
