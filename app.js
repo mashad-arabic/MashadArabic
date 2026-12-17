@@ -129,6 +129,8 @@ function modUygula() {
   // Sessiz (okuma) sahnelerinde cümle zaten videonun içinde yazılı: alttaki altyazı gösterilmez
   el.altyazi.hidden = !klip || !!klip.sessiz;
   el.sessizNot.hidden = !klip || !klip.sessiz;
+  // Sessiz sahnede altyazı seçeneği bir şey değiştirmez: gizle
+  el.modAltyazili.parentElement.hidden = !!(klip && klip.sessiz);
   // Klip oynarken (tekrar dinlerken de) hiçbir şey görünmez.
   el.altyazi.classList.toggle("bekliyor", !(seceneklerAcik && (altyaziliMod || cevaplandi)));
   el.altyazi.textContent = klip ? klip.arapca : "";
@@ -252,7 +254,7 @@ function seviyeleriCiz() {
     b.type = "button";
     b.className = "cip seviye-cip" + (sv.id === seviye ? " aktif" : "");
     b.setAttribute("aria-pressed", String(sv.id === seviye));
-    const adet = tumKlipler.filter((k) => k.seviye === sv.id).length;
+    const adet = tumKlipler.filter((k) => k.seviye === sv.id && (!ytAcilmadi || videoKlibiMi(k))).length;
     const sonuc = p.dinlemeSeviye?.[sv.id];
     b.title = sv.aciklama;
     const ad = document.createElement("b");

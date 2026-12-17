@@ -979,7 +979,7 @@ section[data-gorunum="dinleme"] .kisayollar { width: var(--video-genislik); marg
   cursor: pointer;
 }
 .cip:hover { color: var(--yazi); border-color: var(--soluk); }
-.cip small { font-variant-numeric: tabular-nums; }
+.cip small { font-size: var(--y-xs); font-variant-numeric: tabular-nums; }
 .cip.aktif { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); }
 
 /* =========================================================

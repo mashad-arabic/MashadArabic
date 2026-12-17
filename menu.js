@@ -165,11 +165,19 @@
     }));
   }
 
+  // Pencere kapanınca odak açan düğmeye dönsün (menüden açıldıysa profil düğmesine)
+  let pencereyiAcan = null;
   function pencereAc() {
+    const aktif = document.activeElement;
+    pencereyiAcan = aktif && aktif.closest && aktif.closest("#profilAcilir") ? $("profilCip") : aktif;
     menuAc(false);
     pencereDoldur();
     pencere.showModal();
   }
+  pencere.addEventListener("close", () => {
+    if (pencereyiAcan && document.contains(pencereyiAcan)) pencereyiAcan.focus();
+    pencereyiAcan = null;
+  });
 
   $("acIlerleme").addEventListener("click", pencereAc);
   $("menuHedef").addEventListener("click", pencereAc);

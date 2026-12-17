@@ -24,7 +24,8 @@ const Profil = (() => {
     eslestirmeEnIyi: 0,  // eşleştirme oyununda en kısa süre (sn, 0 = henüz yok)
     dersTamam: [],       // bitirilen derslerin kimlikleri (ör. "2-1")
     sonDers: null,       // en son açılan ders: { id, adim }
-    dinlemeSeviye: {},   // seviye başına dinleme sonucu: { baslangic: { c: cevaplanan, d: doğru } }
+    dinlemeSeviye: {},
+    isaretPuanlanan: [], // puanı bir kez verilmiş işaretler ("kelimeBilinen:k1"); aç-kapa ile puan çiftlenmesin   // seviye başına dinleme sonucu: { baslangic: { c: cevaplanan, d: doğru } }
     sahip: null,  // bu verinin ait olduğu hesabın uid'si (misafirse null)
     zaman: 0      // son değişiklik zamanı (hesapla eşitlemede yenisi seçilir)
   });
@@ -152,7 +153,16 @@ const Profil = (() => {
   // Listeye ekle/çıkar; yeni eklendiyse true döner
   function isaretle(liste, id, var_) {
     const i = p[liste].indexOf(id);
-    if (var_ && i === -1) { p[liste].push(id); kaydet(); return true; }
+    if (var_ && i === -1) {
+      p[liste].push(id);
+      // Puan yalnız ilk işaretlemede: kaldırıp yeniden işaretleyince yeniden puan yok
+      if (!Array.isArray(p.isaretPuanlanan)) p.isaretPuanlanan = [];
+      const anahtar = `${liste}:${id}`;
+      const ilk = !p.isaretPuanlanan.includes(anahtar);
+      if (ilk) p.isaretPuanlanan.push(anahtar);
+      kaydet();
+      return ilk;
+    }
     if (!var_ && i !== -1) { p[liste].splice(i, 1); kaydet(); }
     return false;
   }
