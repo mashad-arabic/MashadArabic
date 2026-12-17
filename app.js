@@ -561,7 +561,7 @@ el.tekrar.addEventListener("click", () => { if (klip) klibiOynat(); });
 document.addEventListener("keydown", (e) => {
   // Profil paneli açıkken ya da bir yazı alanındayken oyun tuşları çalışmasın
   if (document.body.dataset.gorunum !== "dinleme") return; // başka bölümdeyken oyun tuşları çalışmasın
-  if (document.querySelector("dialog[open]") || e.target.matches("input, textarea")) return;
+  if (document.querySelector("dialog[open]") || e.target.closest("input, textarea, select, [contenteditable]")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+S, Ctrl+R gibi tarayıcı kısayollarına karışma
   if (e.key.toLowerCase() === "s") {
     hizSec(HIZLAR[(HIZLAR.indexOf(hiz) + 1) % HIZLAR.length]);

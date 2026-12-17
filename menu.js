@@ -45,7 +45,7 @@
     const hedef = Profil.GUNLUK_HEDEF;
     $("hedefPuan").textContent = bugun;
     $("hedefToplam").textContent = hedef;
-    $("hedefYazi").textContent = bugun >= hedef ? "Günlük hedef tamam" : "Günlük hedef";
+    $("hedefYazi").textContent = bugun >= hedef ? "Bugünün hedefi tamam" : "Günlük hedef";
     $("menuHedef").classList.toggle("tamam", bugun >= hedef);
     halkaDoldur($("hedefHalka"), bugun / hedef);
   }
@@ -216,12 +216,12 @@
     const hedef = Profil.GUNLUK_HEDEF;
     $("anaHedefPuan").textContent = bugun;
     $("anaHedefToplam").textContent = hedef;
-    $("anaHedefYazi").textContent = bugun >= hedef ? "Hedef tamam" : "Günlük hedef";
+    $("anaHedefYazi").textContent = bugun >= hedef ? "Bugünün hedefi tamam" : "Günlük hedef";
     halkaDoldur($("anaHedefHalka"), bugun / hedef);
 
     $("anaDinleme").textContent = p.cevaplanan
-      ? `${p.cevaplanan} klip · %${Math.round((p.dogru / p.cevaplanan) * 100)} doğru`
-      : "Henüz klip cevaplamadın";
+      ? `${p.cevaplanan} sahne · %${Math.round((p.dogru / p.cevaplanan) * 100)} doğru`
+      : "Henüz başlamadın. İlk sahneyi izle.";
     const kelimeIdleri = new Set(KELIMELER.map((k) => k.id));
     const kel = p.kelimeBilinen.filter((id) => kelimeIdleri.has(id)).length;
     $("anaKelCubuk").style.width = `${Math.round((kel / KELIMELER.length) * 100)}%`;
@@ -230,7 +230,7 @@
     const harf = p.harfOgrenilen.filter((id) => harfIdleri.has(id)).length;
     $("anaHarfCubuk").style.width = `${Math.round((harf / HARFLER.length) * 100)}%`;
     $("anaHarf").textContent = `${harf} / ${HARFLER.length} harf`;
-    $("anaEs").textContent = p.eslestirmeEnIyi ? `Rekorun ${sureYaz(p.eslestirmeEnIyi)} sn` : "Rekorun yok, ilk turu dene";
+    $("anaEs").textContent = p.eslestirmeEnIyi ? `Rekorun ${sureYaz(p.eslestirmeEnIyi)} sn` : "İlk turu oyna, süren burada görünsün.";
 
     const gk = gununKelimesi();
     $("gkAr").textContent = gk.ar;

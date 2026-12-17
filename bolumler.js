@@ -383,7 +383,7 @@
 
   // ---------- Klavye kısayolları ----------
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input, textarea")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
 
     if (aktifMi("kelimeler")) {
       if (e.key === " " && !e.target.closest("button, a")) { e.preventDefault(); kartCevir(); }

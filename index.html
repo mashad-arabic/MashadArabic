@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MashadArabic</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <title>Mashad Arabic: Arapçayı harflerden başlayarak öğren</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="preload" href="fonts/noto-naskh-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css?v=1">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body class="uygulama" data-gorunum="ana">
   <!-- Üst şerit: logo ve profil menüsü -->
@@ -129,7 +130,7 @@
           </button>
         </div>
 
-        <h2 class="ara-baslik">Ne çalışmak istersin?</h2>
+        <h2 class="ara-baslik">Serbest çalışma</h2>
         <div class="modul-izgara">
           <a href="#dinleme" class="modul-kart" data-renk="safran">
             <span class="modul-kart-ikon" aria-hidden="true">
@@ -137,7 +138,7 @@
             </span>
             <b>Dinleme</b>
             <span class="modul-kart-acik">Gerçek konuşmalardan kısa sahneler izle, ne dendiğini seç.</span>
-            <span class="modul-kart-alt" id="anaDinleme">Henüz klip cevaplamadın</span>
+            <span class="modul-kart-alt" id="anaDinleme">Henüz başlamadın. İlk sahneyi izle.</span>
           </a>
           <a href="#kelimeler" class="modul-kart" data-renk="turkuaz">
             <span class="modul-kart-ikon" aria-hidden="true">
@@ -154,7 +155,7 @@
             </span>
             <b>Eşleştirme</b>
             <span class="modul-kart-acik">Arapça kelimeyi Türkçe anlamıyla en kısa sürede eşleştir.</span>
-            <span class="modul-kart-alt" id="anaEs">Rekorun yok, ilk turu dene</span>
+            <span class="modul-kart-alt" id="anaEs">İlk turu oyna, süren burada görünsün.</span>
           </a>
           <a href="#harfler" class="modul-kart" data-renk="mercan">
             <span class="modul-kart-ikon harf-ikon" aria-hidden="true" lang="ar">ب</span>
@@ -224,7 +225,7 @@
           </div>
         </div>
 
-        <!-- Oyun çubuğu: altyazı modu, hız, klip sırası ve seri -->
+        <!-- Oyun çubuğu: altyazı modu, hız, sahne sırası ve seri -->
         <div class="oyun-cubugu">
           <div class="cubuk-sol">
             <div class="mod" role="group" aria-label="Altyazı">
@@ -267,7 +268,7 @@
           <button type="button" class="kelime-kart" id="kelKart" aria-label="Kartı çevir">
             <span class="kart-yuz kart-on">
               <span class="kart-ar" lang="ar" dir="rtl" id="kelAr"></span>
-              <span class="kart-ipucu">Anlamı için dokun</span>
+              <span class="kart-ipucu">Anlamını görmek için dokun</span>
             </span>
             <span class="kart-yuz kart-arka">
               <span class="kart-tr" id="kelTr"></span>
@@ -281,11 +282,11 @@
         <div class="kart-bitti" id="kelBitti" hidden>
           <p class="kart-bitti-ar" lang="ar">أَحْسَنْتَ</p>
           <p>Bu kategorideki bütün kartları gördün.</p>
-          <button type="button" class="ok ana" id="kelBastan">Baştan başla</button>
+          <button type="button" class="ok ana" id="kelBastan">Kartları yeniden karıştır</button>
         </div>
 
         <div class="kart-dugmeler" id="kelDugmeler">
-          <button type="button" class="ok" id="kelTekrar"><kbd>1</kbd> Tekrar göster</button>
+          <button type="button" class="ok" id="kelTekrar"><kbd>1</kbd> Sonra tekrar sor</button>
           <button type="button" class="ok yuvarlak" id="kelDinle" data-ses title="Dinle" aria-label="Kelimeyi dinle" hidden>🔊</button>
           <button type="button" class="ok ana" id="kelBiliyorum"><kbd>2</kbd> Biliyorum</button>
         </div>
@@ -405,7 +406,7 @@
     <div class="ip-izgara">
       <div class="kutu"><b id="ipGunSeri">0</b><span><i data-ikon="takvim"></i> Gün serisi</span></div>
       <div class="kutu"><b id="ipEnIyi">0</b><span><i data-ikon="alev"></i> En iyi seri</span></div>
-      <div class="kutu"><b id="ipCevaplanan">0</b><span>Cevaplanan klip</span></div>
+      <div class="kutu"><b id="ipCevaplanan">0</b><span>Cevaplanan sahne</span></div>
       <div class="kutu"><b id="ipDogruluk">–</b><span>Dinleme doğruluğu</span></div>
     </div>
 
