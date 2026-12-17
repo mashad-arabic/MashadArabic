@@ -28,12 +28,14 @@
     function bul() {
       ses = speechSynthesis.getVoices().find((v) => (v.lang || "").toLowerCase().startsWith("ar")) || null;
       document.querySelectorAll("[data-ses]").forEach((b) => { b.hidden = !ses; });
+      document.dispatchEvent(new Event("ses-degisti"));
     }
     if (destek) {
       bul();
       speechSynthesis.addEventListener("voiceschanged", bul);
     }
     return {
+      hazir: () => !!ses,
       oku(metin) {
         if (!ses) return;
         speechSynthesis.cancel();
@@ -154,9 +156,87 @@
   // EŞLEŞTİRME
   // =========================================================
   const ES_SAYI = 5;
-  const es = { kategori: "tumu", secili: null, eslesen: 0, toplam: 0, hata: 0, basla: 0, zaman: null, bitti: false };
+  const es = { kategori: "tumu", oturum: null };
 
   const sureYaz = (sn) => sn.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  // Eşleştirme oturumu: iki sütuna kartları kurar, süreyi ve hatayı sayar.
+  // Hem Eşleştirme bölümü hem derslerin alıştırması kullanır (dersler.js window.EslestirmeOturumu).
+  // ekran: { sure(sn), hata(n), bitti({ sure, hata }) }; eslesmePuani: her doğru eşleşmede verilen puan
+  function eslestirmeOturumu(arapcaKap, turkceKap, kelimeler, ekran, eslesmePuani) {
+    const o = { secili: null, eslesen: 0, toplam: kelimeler.length, hata: 0, basla: 0, zaman: null, bitti: false };
+
+    function kart(k, dil) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "es-kart";
+      b.dataset.id = k.id;
+      if (dil === "ar") {
+        b.lang = "ar";
+        b.dir = "rtl";
+        b.textContent = k.ar;
+      } else {
+        b.textContent = k.tr;
+      }
+      b.addEventListener("click", () => tikla(b));
+      // Yanlış eşleşmedeki sallanma bitince kırmızı çerçeve kalksın
+      b.addEventListener("animationend", () => b.classList.remove("yanlis"));
+      return b;
+    }
+
+    function tikla(b) {
+      if (o.bitti || b.disabled) return;
+      if (!o.basla) {
+        o.basla = performance.now();
+        o.zaman = setInterval(() => ekran.sure((performance.now() - o.basla) / 1000), 100);
+      }
+
+      // İlk seçim ya da aynı sütundan başka bir kart: seçimi değiştir
+      if (!o.secili || o.secili.parentElement === b.parentElement) {
+        o.secili?.classList.remove("secili");
+        o.secili = o.secili === b ? null : b;
+        o.secili?.classList.add("secili");
+        return;
+      }
+
+      const a = o.secili;
+      o.secili = null;
+      a.classList.remove("secili");
+
+      if (a.dataset.id === b.dataset.id) {
+        [a, b].forEach((x) => { x.classList.remove("yanlis"); x.classList.add("eslesti"); x.disabled = true; });
+        o.eslesen++;
+        if (eslesmePuani) puanVer(eslesmePuani);
+        if (o.eslesen === o.toplam) bitir();
+      } else {
+        o.hata++;
+        ekran.hata(o.hata);
+        [a, b].forEach((x) => {
+          x.classList.remove("yanlis");
+          void x.offsetWidth;
+          x.classList.add("yanlis");
+        });
+      }
+    }
+
+    function bitir() {
+      o.bitti = true;
+      clearInterval(o.zaman);
+      const sure = Math.round((performance.now() - o.basla) / 100) / 10;
+      ekran.sure(sure);
+      ekran.bitti({ sure, hata: o.hata });
+    }
+
+    arapcaKap.replaceChildren(...karistir(kelimeler).map((k) => kart(k, "ar")));
+    turkceKap.replaceChildren(...karistir(kelimeler).map((k) => kart(k, "tr")));
+    ekran.sure(0);
+    ekran.hata(0);
+    return {
+      durdur() { clearInterval(o.zaman); },
+      devamEdiyor: () => !!o.basla && !o.bitti
+    };
+  }
+  window.EslestirmeOturumu = eslestirmeOturumu;
 
   function esEnIyiGoster() {
     const enIyi = Profil.veri().eslestirmeEnIyi;
@@ -169,85 +249,25 @@
     esYeniTur();
   }
 
-  function esKart(k, dil) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "es-kart";
-    b.dataset.id = k.id;
-    if (dil === "ar") {
-      b.lang = "ar";
-      b.dir = "rtl";
-      b.textContent = k.ar;
-    } else {
-      b.textContent = k.tr;
-    }
-    b.addEventListener("click", () => esTikla(b));
-    // Yanlış eşleşmedeki sallanma bitince kırmızı çerçeve kalksın
-    b.addEventListener("animationend", () => b.classList.remove("yanlis"));
-    return b;
-  }
-
   function esYeniTur() {
-    clearInterval(es.zaman);
-    Object.assign(es, { secili: null, eslesen: 0, hata: 0, basla: 0, zaman: null, bitti: false });
+    es.oturum?.durdur();
     const secilen = karistir(kategoriKelimeleri(es.kategori)).slice(0, ES_SAYI);
-    es.toplam = secilen.length;
-    $("esArapca").replaceChildren(...karistir(secilen).map((k) => esKart(k, "ar")));
-    $("esTurkce").replaceChildren(...karistir(secilen).map((k) => esKart(k, "tr")));
-    $("esSure").textContent = sureYaz(0);
-    $("esHata").textContent = 0;
+    es.oturum = eslestirmeOturumu($("esArapca"), $("esTurkce"), secilen, {
+      sure: (sn) => { $("esSure").textContent = sureYaz(sn); },
+      hata: (n) => { $("esHata").textContent = n; },
+      bitti: esBitir
+    }, 2);
     $("esSonuc").hidden = true;
   }
 
-  function esTikla(b) {
-    if (es.bitti || b.disabled) return;
-    if (!es.basla) {
-      es.basla = performance.now();
-      es.zaman = setInterval(() => {
-        $("esSure").textContent = sureYaz((performance.now() - es.basla) / 1000);
-      }, 100);
-    }
-
-    // İlk seçim ya da aynı sütundan başka bir kart: seçimi değiştir
-    if (!es.secili || es.secili.parentElement === b.parentElement) {
-      es.secili?.classList.remove("secili");
-      es.secili = es.secili === b ? null : b;
-      es.secili?.classList.add("secili");
-      return;
-    }
-
-    const a = es.secili;
-    es.secili = null;
-    a.classList.remove("secili");
-
-    if (a.dataset.id === b.dataset.id) {
-      [a, b].forEach((x) => { x.classList.remove("yanlis"); x.classList.add("eslesti"); x.disabled = true; });
-      es.eslesen++;
-      puanVer(2);
-      if (es.eslesen === es.toplam) esBitir();
-    } else {
-      es.hata++;
-      $("esHata").textContent = es.hata;
-      [a, b].forEach((x) => {
-        x.classList.remove("yanlis");
-        void x.offsetWidth;
-        x.classList.add("yanlis");
-      });
-    }
-  }
-
-  function esBitir() {
-    es.bitti = true;
-    clearInterval(es.zaman);
-    const sure = Math.round((performance.now() - es.basla) / 100) / 10;
-    $("esSure").textContent = sureYaz(sure);
-    const bonus = es.hata === 0 ? 15 : 10;
+  function esBitir({ sure, hata }) {
+    const bonus = hata === 0 ? 15 : 10;
     puanVer(bonus);
     const rekor = Profil.eslestirmeBitti(sure);
     esEnIyiGoster();
-    $("esSonucBaslik").textContent = rekor ? "Yeni rekor!" : es.hata === 0 ? "Hatasız!" : "Tamamlandı";
+    $("esSonucBaslik").textContent = rekor ? "Yeni rekor!" : hata === 0 ? "Hatasız!" : "Tamamlandı";
     $("esSonucMetin").textContent =
-      `${sureYaz(sure)} saniyede, ${es.hata} hatayla bitirdin. Tur bonusu +${bonus} puan.`;
+      `${sureYaz(sure)} saniyede, ${hata} hatayla bitirdin. Tur bonusu +${bonus} puan.`;
     $("esSonuc").hidden = false;
   }
 
@@ -383,7 +403,7 @@
 
   // ---------- Klavye kısayolları ----------
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input, textarea")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
 
     if (aktifMi("kelimeler")) {
       if (e.key === " " && !e.target.closest("button, a")) { e.preventDefault(); kartCevir(); }
@@ -415,6 +435,6 @@
   });
   // Eşleştirmeden çıkılırsa sayaç boşuna dönmesin
   document.addEventListener("gorunum-degisti", (e) => {
-    if (e.detail !== "eslestirme" && es.basla && !es.bitti) esYeniTur();
+    if (e.detail !== "eslestirme" && es.oturum?.devamEdiyor()) esYeniTur();
   });
 })();

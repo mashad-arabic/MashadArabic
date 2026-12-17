@@ -14,6 +14,8 @@ $types = @{
   '.jpg'  = 'image/jpeg'
   '.ico'  = 'image/x-icon'
   '.mp4'  = 'video/mp4'
+  '.webm' = 'video/webm'
+  '.woff2' = 'font/woff2'
 }
 
 $listener = New-Object System.Net.HttpListener

@@ -24,7 +24,9 @@ const el = {
   hata: document.getElementById("hata"),
   turOzet: document.getElementById("turOzet"),
   turOzetMetin: document.getElementById("turOzetMetin"),
-  hizBtnlar: [...document.querySelectorAll("#hizGrup [data-hiz]")]
+  hizBtnlar: [...document.querySelectorAll("#hizGrup [data-hiz]")],
+  seviyeler: document.getElementById("dinSeviyeler"),
+  sessizNot: document.getElementById("sessizNot")
 };
 
 // ---------- Puan ve seri ----------
@@ -100,6 +102,7 @@ let sira = [];            // karışık klip sırası
 let siraNo = -1;          // şu anki klibin sıradaki konumu
 let klip = null;          // şu anki klip
 let dogruIndex = 0;       // doğru çevirinin hangi kartta olduğu
+let konumlar = [];        // turdaki her sıranın doğru şık konumu (secenek-konum.js, dengeli)
 let cevaplandi = false;
 let seceneklerAcik = false;
 let izleyici = null;      // bitiş saniyesini takip eden zamanlayıcı
@@ -123,7 +126,11 @@ function modUygula() {
   // Altyazılı: cümle klip bitince şıklarla birlikte çıkar.
   // Altyazısız: cümle ancak cevaptan sonra çıkar.
   // Gizliyken de yer tutar ki şıklar aşağı kaymasın.
-  el.altyazi.hidden = !klip;
+  // Sessiz (okuma) sahnelerinde cümle zaten videonun içinde yazılı: alttaki altyazı gösterilmez
+  el.altyazi.hidden = !klip || !!klip.sessiz;
+  el.sessizNot.hidden = !klip || !klip.sessiz;
+  // Sessiz sahnede altyazı seçeneği bir şey değiştirmez: gizle
+  el.modAltyazili.parentElement.hidden = !!(klip && klip.sessiz);
   // Klip oynarken (tekrar dinlerken de) hiçbir şey görünmez.
   el.altyazi.classList.toggle("bekliyor", !(seceneklerAcik && (altyaziliMod || cevaplandi)));
   el.altyazi.textContent = klip ? klip.arapca : "";
@@ -194,7 +201,7 @@ video.addEventListener("ended", () => {
   if (kaynak === "video" && klip && klipBasladi) { klibiDurdur(); seceneklariGoster(); }
 });
 video.addEventListener("error", () => {
-  if (kaynak === "video" && klip) hataGoster("Video dosyası açılamadı. Bağlantıyı yönetim panelinden kontrol et.");
+  if (kaynak === "video" && klip) hataGoster("Bu video şu an açılmıyor. Sonraki sahneye geçebilirsin.");
 });
 
 el.hizBtnlar.forEach((b) => b.addEventListener("click", () => hizSec(Number(b.dataset.hiz))));
@@ -206,19 +213,109 @@ hizUygula();
 let oynaticiHazir = false;
 let kliplerHazir = false;
 
+// ---------- Seviyeler ----------
+// Tüm klipler: Firestore'dakiler (yoksa data.js örnekleri) + kendi ürettiğimiz sahneler (sahneler.js).
+// Firestore'daki eski kayıtlarda seviye alanı yoksa: data.js'teki aynı sahnenin seviyesi, o da yoksa Başlangıç.
+const ORNEK_KLIPLER = KLIPLER.map((k) => ({ ...k }));
+const SEVIYE_IDLERI = (typeof SEVIYELER_DINLEME !== "undefined" ? SEVIYELER_DINLEME : [{ id: "baslangic", ad: "Başlangıç" }]).map((s) => s.id);
+let tumKlipler = [];
+let aktifKlipler = [];      // seçili seviyenin klipleri (oyun bunları oynatır)
+let ytAcilmadi = false;     // YouTube 10 sn içinde açılmadıysa YouTube klipleri atlanır
+let seviye = seviyeYukle();
+
+function seviyeYukle() {
+  try { const v = localStorage.getItem("voarabic-dinleme-seviye"); return SEVIYE_IDLERI.includes(v) ? v : "baslangic"; }
+  catch { return "baslangic"; }
+}
+
+function seviyeBul(k) {
+  if (SEVIYE_IDLERI.includes(k.seviye)) return k.seviye;
+  const ornek = ORNEK_KLIPLER.find((o) => o.youtube && o.youtube === k.youtube && Math.abs(o.start - k.start) <= 0.5);
+  return ornek?.seviye || "baslangic";
+}
+
+function klipleriKur(liste) {
+  const temel = (Array.isArray(liste) && liste.length ? liste : ORNEK_KLIPLER).map((k) => ({ ...k, seviye: seviyeBul(k) }));
+  const kendi = (typeof KENDI_KLIPLER !== "undefined" ? KENDI_KLIPLER : [])
+    .filter((k) => !temel.some((t) => t.video && t.video === k.video));
+  tumKlipler = [...temel, ...kendi];
+  aktifKlipleriSec();
+}
+
+function aktifKlipleriSec() {
+  aktifKlipler = tumKlipler.filter((k) => k.seviye === seviye && (!ytAcilmadi || videoKlibiMi(k)));
+  seviyeleriCiz();
+}
+
+function seviyeleriCiz() {
+  const p = Profil.veri();
+  el.seviyeler.replaceChildren(...(typeof SEVIYELER_DINLEME !== "undefined" ? SEVIYELER_DINLEME : []).map((sv) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "cip seviye-cip" + (sv.id === seviye ? " aktif" : "");
+    b.setAttribute("aria-pressed", String(sv.id === seviye));
+    const adet = tumKlipler.filter((k) => k.seviye === sv.id && (!ytAcilmadi || videoKlibiMi(k))).length;
+    const sonuc = p.dinlemeSeviye?.[sv.id];
+    b.title = sv.aciklama;
+    const ad = document.createElement("b");
+    ad.textContent = sv.ad;
+    const alt = document.createElement("small");
+    alt.textContent = sonuc && sonuc.c ? `${sonuc.d}/${sonuc.c} doğru` : `${adet} sahne`;
+    b.append(ad, " ", alt);
+    b.addEventListener("click", () => seviyeSec(sv.id));
+    return b;
+  }));
+}
+
+function seviyeSec(yeni) {
+  if (yeni === seviye) return;
+  seviye = yeni;
+  try { localStorage.setItem("voarabic-dinleme-seviye", seviye); } catch {}
+  aktifKlipleriSec();
+  // Tur sürüyorsa bırak, başlangıç ekranına dön (yeni seviye yeni turla başlar)
+  if (oyunBasladi) {
+    klibiDurdur();
+    klip = null;
+    seceneklerAcik = false;
+    el.secenekler.classList.add("bekliyor");
+    el.gecis.classList.add("bekliyor");
+    el.tekrar.hidden = true;
+    el.sayac.textContent = "";
+    el.turOzet.hidden = true;
+    document.getElementById("karsilama").hidden = false;
+    el.basla.hidden = false;
+    perdeyiKapat();
+    modUygula();
+  }
+  baslaHazirla();
+}
+
+document.addEventListener("profil-degisti", () => { if (tumKlipler.length) seviyeleriCiz(); });
+
 function baslaHazirla() {
-  // Hiç YouTube klibi yoksa YouTube oynatıcısını beklemeye gerek yok
-  const ytGerekli = KLIPLER.some((k) => !videoKlibiMi(k));
-  if (!kliplerHazir || (ytGerekli && !oynaticiHazir)) return;
+  if (!kliplerHazir) return;
+  el.basla.textContent = oyunBasladi ? "▶ Yeni tur" : "▶ Başla";
+  if (!aktifKlipler.length) {
+    el.basla.disabled = true;
+    el.basla.textContent = "Bu seviyede sahne yok";
+    return;
+  }
+  // Bu seviyede YouTube klibi yoksa YouTube oynatıcısını beklemeye gerek yok
+  const ytGerekli = aktifKlipler.some((k) => !videoKlibiMi(k));
+  if (ytGerekli && !oynaticiHazir) {
+    el.basla.disabled = true;
+    el.basla.textContent = "Video hazırlanıyor…";
+    return;
+  }
   el.basla.disabled = false;
-  el.basla.textContent = "▶ Başla";
 }
 
 let oyunBasladi = false;
 
 function kliplerGeldi(liste) {
   // Firestore 5 sn'den geç yanıt verse bile, oyun başlamadıysa gerçek klipler kullanılsın
-  if (Array.isArray(liste) && liste.length && !oyunBasladi) KLIPLER.splice(0, KLIPLER.length, ...liste);
+  // Oyun başladıysa geç gelen liste yok sayılır (sıra bozulmasın)
+  if (!oyunBasladi && (!kliplerHazir || (Array.isArray(liste) && liste.length))) klipleriKur(liste);
   kliplerHazir = true;
   baslaHazirla();
 }
@@ -227,9 +324,18 @@ document.addEventListener("klipler-hazir", (e) => kliplerGeldi(e.detail));
 // Hesap modülü hiç yanıt vermezse 5 sn sonra örnek kliplerle devam et
 setTimeout(() => kliplerGeldi(null), 5000);
 
+// YouTube 10 sn içinde açılmazsa (okul ağı engeli, çevrimdışı): YouTube sahnelerini atla, kendi sahnelerimizle devam
+setTimeout(() => {
+  if (oynaticiHazir) return;
+  ytAcilmadi = true;
+  if (kliplerHazir && !oyunBasladi) aktifKlipleriSec();
+  hataGoster("YouTube açılmadı. Okul ağı engelliyor olabilir. Bu cihazda açılan sahnelerle devam ediyorsun.");
+  baslaHazirla();
+}, 10000);
+
 // ---------- YouTube oynatıcısı ----------
 function onYouTubeIframeAPIReady() {
-  const ilkYoutube = KLIPLER.find((k) => !videoKlibiMi(k));
+  const ilkYoutube = [...aktifKlipler, ...tumKlipler, ...ORNEK_KLIPLER].find((k) => !videoKlibiMi(k));
   player = new YT.Player("oynatici", {
     videoId: ilkYoutube ? ilkYoutube.youtube : undefined,
     playerVars: {
@@ -239,12 +345,19 @@ function onYouTubeIframeAPIReady() {
     events: {
       onReady: () => {
         oynaticiHazir = true;
+        if (ytAcilmadi) {
+          ytAcilmadi = false;
+          el.hata.hidden = true;
+          // Tur sürüyorsa sıra bozulmasın: yalnız seviye sayıları tazelenir, YouTube sahneleri yeni turda gelir
+          if (klip) seviyeleriCiz(); else aktifKlipleriSec();
+        }
         hizUygula();
         baslaHazirla();
       },
       onStateChange: (e) => {
         if (kaynak !== "yt") return;
         if (e.data === YT.PlayerState.PLAYING) {
+          if (!klip) { player.pauseVideo(); return; } // seviye değişince yüklenmekte olan video sussun
           hizUygula(); // yeni video yüklenince YouTube hızı sıfırlayabilir
           bitisiIzle();
         }
@@ -254,7 +367,10 @@ function onYouTubeIframeAPIReady() {
           seceneklariGoster();
         }
       },
-      onError: (e) => { if (kaynak === "yt") hataGoster(`Video oynatılamadı (hata kodu ${e.data}).`); }
+      onError: (e) => {
+        console.warn("YouTube hata kodu", e.data);
+        if (kaynak === "yt") hataGoster("Bu video şu an açılmıyor. Sonraki sahneye geçebilirsin.");
+      }
     }
   });
 }
@@ -263,10 +379,12 @@ let klipBasladi = false;  // video klibin aralığına gerçekten girdi mi
 
 function bitisiIzle() {
   clearInterval(izleyici);
+  if (!klip) return;
   izleyici = setInterval(() => {
     const t = oynatici.suAn();
     // seekTo hemen uygulanmayabilir; eski konumdaki (önceki klibin sonu) zamanı
     // "klip bitti" sanmamak için önce klibin aralığına girildiğini bekle.
+    if (!klip) return klibiDurdur();
     if (t >= klip.start - 0.5 && t < klip.end) {
       klipBasladi = true;
       perdeyiAc();
@@ -279,6 +397,7 @@ function bitisiIzle() {
 }
 
 function klibiOynat() {
+  if (!klip) return klibiDurdur(); // sahne yüklenirken seviye değiştiyse
   klipBasladi = false;
   // Tekrar dinlerken şıklar, oklar ve altyazı gizlenir; klip bitince geri gelir.
   seceneklerAcik = false;
@@ -318,16 +437,18 @@ el.basla.addEventListener("click", () => {
   el.gecis.hidden = false;
 
   // Yeni tur: karıştır, önceki turun son klibi ilk sırada gelmesin
-  const son = sira[sira.length - 1];
-  sira = karistir([...KLIPLER.keys()]);
-  if (sira[0] === son && sira.length > 1) sira.push(sira.shift());
+  sira = karistir([...aktifKlipler.keys()]);
+  if (aktifKlipler[sira[0]] === sonTurunSonKlibi && sira.length > 1) sira.push(sira.shift());
+  konumlar = dengeliKonumlar(sira.length);
   cevaplananlar.clear();
   tur.dogru = tur.yanlis = tur.puan = 0;
   klibeGit(0);
 });
 
 // Tur bitti: videonun üstüne özet perdesi ve "Yeni tur" düğmesi
+let sonTurunSonKlibi = null; // yeni turun ilk sahnesi bununla aynı olmasın
 function turuBitir() {
+  sonTurunSonKlibi = aktifKlipler[sira[sira.length - 1]] || null;
   klibiDurdur();
   klip = null;
   seceneklerAcik = false;
@@ -352,7 +473,7 @@ function klibeGit(no) {
   if (no < 0) return;
 
   siraNo = no;
-  klip = KLIPLER[sira[siraNo]];
+  klip = aktifKlipler[sira[siraNo]];
   cevaplandi = false;
   seceneklerAcik = false;
   el.secenekler.classList.add("bekliyor");
@@ -360,8 +481,10 @@ function klibeGit(no) {
   el.onceki.disabled = siraNo === 0;
   modUygula();
 
-  // Doğru çeviriyi rastgele karta koy
-  dogruIndex = Math.random() < 0.5 ? 0 : 1;
+  // Doğru çevirinin kartı: tur başında dengeli üretildi (aynı şık en fazla 2 kez üst üste).
+  // Önceki sahneye dönülünce aynı düzen görünür.
+  if (konumlar[siraNo] === undefined) konumlar.push(...dengeliKonumlar(siraNo + 1 - konumlar.length, Math.random, konumlar));
+  dogruIndex = konumlar[siraNo];
   const metinler = dogruIndex === 0 ? [klip.dogru, klip.yanlis] : [klip.yanlis, klip.dogru];
   el.kartlar.forEach((kart, i) => {
     kart.className = "secenek";
@@ -369,7 +492,7 @@ function klibeGit(no) {
     kart.querySelector("span").textContent = metinler[i];
   });
 
-  el.sayac.textContent = `Klip ${siraNo + 1} / ${sira.length}`;
+  el.sayac.textContent = `Sahne ${siraNo + 1} / ${sira.length}`;
 
   el.hata.hidden = true;
 
@@ -435,7 +558,10 @@ function yanlisiTekrarSirala() {
   if (sira.slice(siraNo + 1).includes(klipNo)) return; // zaten ileride var
   const yer = Math.min(siraNo + TEKRAR_ARALIGI, sira.length);
   sira.splice(yer, 0, klipNo);
-  el.sayac.textContent = `Klip ${siraNo + 1} / ${sira.length}`;
+  // Araya giren tekrarın ve sonrasının konumlarını kurallara uyacak biçimde yeniden üret
+  konumlar.length = yer;
+  konumlar.push(...dengeliKonumlar(sira.length - yer, Math.random, konumlar));
+  el.sayac.textContent = `Sahne ${siraNo + 1} / ${sira.length}`;
 }
 
 el.kartlar.forEach((kart, i) => kart.addEventListener("click", () => sec(i)));
@@ -447,7 +573,7 @@ el.tekrar.addEventListener("click", () => { if (klip) klibiOynat(); });
 document.addEventListener("keydown", (e) => {
   // Profil paneli açıkken ya da bir yazı alanındayken oyun tuşları çalışmasın
   if (document.body.dataset.gorunum !== "dinleme") return; // başka bölümdeyken oyun tuşları çalışmasın
-  if (document.querySelector("dialog[open]") || e.target.matches("input, textarea")) return;
+  if (document.querySelector("dialog[open]") || e.target.closest("input, textarea, select, [contenteditable]")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+S, Ctrl+R gibi tarayıcı kısayollarına karışma
   if (e.key.toLowerCase() === "s") {
     hizSec(HIZLAR[(HIZLAR.indexOf(hiz) + 1) % HIZLAR.length]);

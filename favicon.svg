@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mashad Arabic">
+  <rect width="64" height="64" rx="14" fill="#f4b740"/>
+  <g fill="none" stroke="#0b1222" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="36" cy="25" rx="10" ry="8.5"/>
+    <path d="M45 31c3 12 1 20-6 20H17"/>
+  </g>
+</svg>
