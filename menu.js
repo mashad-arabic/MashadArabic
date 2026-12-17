@@ -256,7 +256,7 @@
     const yuzde = Math.round(ilerleme.oran * 100);
     cubuk.setAttribute("aria-valuenow", String(yuzde));
     cubuk.firstElementChild.style.width = `${yuzde}%`;
-    yazi.textContent = `%${yuzde} tamamlandı · ${ilerleme.toplam} dersin ${ilerleme.tamam}'i`;
+    yazi.textContent = `${ilerleme.tamam} / ${ilerleme.toplam} ders tamamlandı (%${yuzde})`;
     $("anaVaat").textContent = `Harfler, temel kelimeler ve kısa video sahneleriyle ${ilerleme.toplam} kısa ders.`;
   }
 

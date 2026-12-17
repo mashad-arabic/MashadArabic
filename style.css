@@ -1851,11 +1851,15 @@ section[data-gorunum="dinleme"] .oyun-cubugu {
 
 .metin-liste { list-style: none; margin: 0; padding: 0; }
 .metin-satir { display: grid; grid-template-columns: 1fr auto; gap: var(--b-2) var(--b-4); align-items: center; padding: var(--b-4) 0; border-bottom: 1px solid var(--cizgi); }
-.metin-govde { display: flex; flex-direction: column; gap: var(--b-1); min-width: 0; }
-.metin-ar { display: block; font-size: var(--ar-buyuk); line-height: var(--ar-lh-buyuk); text-align: right; color: var(--yazi); }
-.metin-okunus { color: var(--turkuaz); font-size: var(--y-govde); }
-.metin-tr { color: var(--soluk); }
+/* Bir satırda: solda anlam (Türkçe, okunuş, örnek), sağda büyük harekeli Arapça */
+.metin-govde { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--b-6); row-gap: var(--b-1); align-items: center; min-width: 0; }
+.metin-govde > :not(.metin-ar) { grid-column: 1; }
+.metin-ar { grid-column: 2; grid-row: 1 / span 3; display: block; font-size: var(--ar-buyuk); line-height: var(--ar-lh-buyuk); text-align: right; color: var(--yazi); }
+.metin-tr { grid-row: 1; color: var(--yazi); font-weight: 600; font-size: var(--y-govde); }
+.metin-okunus { grid-row: 2; color: var(--turkuaz); font-size: var(--y-sm); }
+.metin-ornek { grid-row: 3; }
 .metin-ornek { color: var(--soluk); font-size: var(--y-sm); }
+.metin-ornek bdi { font-family: var(--arapca-tipi); font-size: 1.45em; line-height: 1.6; color: var(--yazi); }
 .metin-islem { display: flex; flex-direction: column; align-items: stretch; gap: var(--b-2); }
 .dinle { display: grid; place-items: center; align-self: center; width: var(--hedef); height: var(--hedef); padding: 0; border: 1px solid var(--cizgi-guclu); border-radius: 50%; background: transparent; color: var(--yazi); cursor: pointer; }
 .dinle:hover { background: var(--kart); }

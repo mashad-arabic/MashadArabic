@@ -327,8 +327,8 @@
         ogeler.push(h("li", { sinif: "metin-satir" },
           h("div", { sinif: "metin-govde" },
             h("span", { sinif: "metin-ar", lang: "ar", dir: "rtl", metin: hf.harf }),
-            h("span", { sinif: "metin-okunus", metin: hf.ad }),
-            h("span", { sinif: "metin-tr", metin: `Sesi: ${hf.ses}` }),
+            h("span", { sinif: "metin-tr", metin: hf.ad }),
+            h("span", { sinif: "metin-okunus", metin: `Sesi: ${hf.ses}` }),
             h("span", { sinif: "metin-ornek" }, "Örnek: ",
               h("bdi", { lang: "ar", dir: "rtl", metin: hf.ornek }), ` (${hf.ornekOkunus}, ${hf.ornekTr})`)),
           h("div", { sinif: "metin-islem" }, dinleDugmesi(hf.ornek), dugme)));
