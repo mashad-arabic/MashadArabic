@@ -100,6 +100,7 @@ let sira = [];            // karışık klip sırası
 let siraNo = -1;          // şu anki klibin sıradaki konumu
 let klip = null;          // şu anki klip
 let dogruIndex = 0;       // doğru çevirinin hangi kartta olduğu
+let konumlar = [];        // turdaki her sıranın doğru şık konumu (secenek-konum.js, dengeli)
 let cevaplandi = false;
 let seceneklerAcik = false;
 let izleyici = null;      // bitiş saniyesini takip eden zamanlayıcı
@@ -321,6 +322,7 @@ el.basla.addEventListener("click", () => {
   const son = sira[sira.length - 1];
   sira = karistir([...KLIPLER.keys()]);
   if (sira[0] === son && sira.length > 1) sira.push(sira.shift());
+  konumlar = dengeliKonumlar(sira.length);
   cevaplananlar.clear();
   tur.dogru = tur.yanlis = tur.puan = 0;
   klibeGit(0);
@@ -360,8 +362,10 @@ function klibeGit(no) {
   el.onceki.disabled = siraNo === 0;
   modUygula();
 
-  // Doğru çeviriyi rastgele karta koy
-  dogruIndex = Math.random() < 0.5 ? 0 : 1;
+  // Doğru çevirinin kartı: tur başında dengeli üretildi (aynı şık en fazla 2 kez üst üste).
+  // Önceki sahneye dönülünce aynı düzen görünür.
+  if (konumlar[siraNo] === undefined) konumlar.push(...dengeliKonumlar(siraNo + 1 - konumlar.length, Math.random, konumlar));
+  dogruIndex = konumlar[siraNo];
   const metinler = dogruIndex === 0 ? [klip.dogru, klip.yanlis] : [klip.yanlis, klip.dogru];
   el.kartlar.forEach((kart, i) => {
     kart.className = "secenek";
@@ -435,6 +439,9 @@ function yanlisiTekrarSirala() {
   if (sira.slice(siraNo + 1).includes(klipNo)) return; // zaten ileride var
   const yer = Math.min(siraNo + TEKRAR_ARALIGI, sira.length);
   sira.splice(yer, 0, klipNo);
+  // Araya giren tekrarın ve sonrasının konumlarını kurallara uyacak biçimde yeniden üret
+  konumlar.length = yer;
+  konumlar.push(...dengeliKonumlar(sira.length - yer, Math.random, konumlar));
   el.sayac.textContent = `Klip ${siraNo + 1} / ${sira.length}`;
 }
 
